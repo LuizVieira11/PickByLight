@@ -937,7 +937,7 @@ pattern read  wms/pickbylight/v1/esp/%u/config/set
 
 ### 14.1 App
 
-Comandos (Windows, conforme `.antigravityrules`):
+Comandos (Windows, conforme `GEMINI.md`):
 
 ```text
 cmd /c "gradlew.bat :app:shared:testAndroidHostTest --rerun-tasks & echo EXITCODE=%ERRORLEVEL%"
