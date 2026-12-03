@@ -33,7 +33,7 @@ Contrastes medidos pela fórmula WCAG 2.x. Texto exige 4,5:1; contorno de compon
 | `SurfaceCard` | `#FFFFFF` | Fundo de card e de campo | — | — |
 | `SurfaceMuted` | `#EDE7DF` | Contêiner discreto, chip neutro, botão desabilitado | — | `Ink` 13,92:1; `InkMuted` 5,85:1 |
 | `LineOutline` | `#8F857B` | Bordas de campos e cards, divisórias | Texto | 3,27:1 sobre `Paper` |
-| `LedAmber` | `#F2A900` | Ponto "LED aceso" na Separação | Qualquer outro uso | 7,37:1 sobre grafite |
+| `LedAmber` | `#F2A900` | Ponto "LED aceso" na Separação; posição acesa no ícone do app | Qualquer outro uso | 7,37:1 sobre grafite |
 | `OnStrong` | `#FFFFFF` | Texto/ícone sobre `BrandWine`, `AlarmRed`, `OkTeal`, `ActionGraphite` | — | ver acima |
 
 **Texto em cor de estado** (`OkTeal`, `WarnAmber`, `AlarmRed`) só sobre `Paper` ou `SurfaceCard`, **nunca sobre
