@@ -2,6 +2,7 @@ package com.uniso.wms.pickbylight.ui.screens.enderecos
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -46,10 +48,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.uniso.wms.pickbylight.data.mqtt.MqttService
@@ -57,6 +61,7 @@ import com.uniso.wms.pickbylight.domain.model.Estante
 import com.uniso.wms.pickbylight.domain.model.Posicao
 import com.uniso.wms.pickbylight.domain.model.Prateleira
 import com.uniso.wms.pickbylight.domain.repository.WmsRepository
+import com.uniso.wms.pickbylight.nfc.NfcController
 import com.uniso.wms.pickbylight.nfc.NfcManager
 import com.uniso.wms.pickbylight.ui.components.EmptyState
 import com.uniso.wms.pickbylight.ui.components.ErrorState
@@ -70,11 +75,14 @@ import com.uniso.wms.pickbylight.ui.theme.OkTeal
 import com.uniso.wms.pickbylight.ui.theme.WarnAmber
 import com.uniso.wms.pickbylight.util.FeedbackController
 import com.uniso.wms.pickbylight.util.PlatformBackHandler
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import pickbylight.app.shared.generated.resources.Res
 import pickbylight.app.shared.generated.resources.ic_add
+import pickbylight.app.shared.generated.resources.ic_check_circle
 import pickbylight.app.shared.generated.resources.ic_error
 import pickbylight.app.shared.generated.resources.ic_expand_less
 import pickbylight.app.shared.generated.resources.ic_expand_more
@@ -111,10 +119,13 @@ fun EnderecosScreen(
     var selectedPrateleiraForPosicao by remember { mutableStateOf<Prateleira?>(null) }
 
     // Modal de Vinculação NFC (Fonte única de verdade TagNFC)
-    var posicaoParaVincularNfc by remember { mutableStateOf<Posicao?>(null) }
-    var showNfcSimulatorForBinding by remember { mutableStateOf(false) }
-    var bindingTagUidInput by remember { mutableStateOf(initialTagUid ?: "") }
-    var bindingErrorMessage by remember { mutableStateOf<String?>(null) }
+    // Saveable: o diálogo sobrevive à rotação. Só o id, porque `Posicao` não é saveable.
+    var posicaoIdParaVincularNfc by rememberSaveable { mutableStateOf<String?>(null) }
+    var showNfcSimulatorForBinding by rememberSaveable { mutableStateOf(false) }
+    var bindingTagUidInput by rememberSaveable { mutableStateOf(initialTagUid ?: "") }
+    var bindingErrorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var tagVinculadaUid by rememberSaveable { mutableStateOf<String?>(null) } // sucesso exibido, fechando
+    var vinculando by remember { mutableStateOf(false) }
 
     // Para o simulador no modal de vinculação
     val allPosicoes by repository.getPosicoes().collectAsState(initial = emptyList())
@@ -124,14 +135,44 @@ fun EnderecosScreen(
         onNavigateBack()
     }
 
-    // Escuta leitura física de NFC quando o modal de vinculação estiver em foco
-    LaunchedEffect(posicaoParaVincularNfc) {
-        if (posicaoParaVincularNfc != null) {
-            NfcManager.scannedTagFlow.collectLatest { uid ->
-                bindingTagUidInput = uid
-                bindingErrorMessage = null
+    fun fecharVinculo() {
+        posicaoIdParaVincularNfc = null
+        bindingTagUidInput = ""
+        bindingErrorMessage = null
+        tagVinculadaUid = null
+        showNfcSimulatorForBinding = false
+    }
+
+    suspend fun tentarVincular(posicaoId: String, uid: String) {
+        if (vinculando || tagVinculadaUid != null) return // ignora releitura durante o processamento ou o fechamento
+        vinculando = true
+        try {
+            bindingTagUidInput = uid
+            bindingErrorMessage = null
+            // NonCancellable: uma rotação no meio não corta o desvincular + vincular
+            val res = withContext(NonCancellable) { viewModel.vincularTag(posicaoId, uid) }
+            if (res.isSuccess) {
+                tagVinculadaUid = NfcController.normalizeUid(uid)
+            } else {
+                bindingErrorMessage = res.exceptionOrNull()?.message
             }
+        } finally {
+            vinculando = false
         }
+    }
+
+    // Aproximar a tag com o modal aberto vincula na hora. `collect`, não `collectLatest`: grava dados.
+    LaunchedEffect(posicaoIdParaVincularNfc) {
+        val posicaoId = posicaoIdParaVincularNfc ?: return@LaunchedEffect
+        NfcManager.scannedTagFlow.collect { tentarVincular(posicaoId, it) }
+    }
+
+    LaunchedEffect(tagVinculadaUid) {
+        val uid = tagVinculadaUid ?: return@LaunchedEffect
+        delay(1200)
+        // Fora deste efeito: fecharVinculo() o cancela, e showSnackbar suspende até sumir
+        coroutineScope.launch { snackbarHostState.showSnackbar("Tag $uid vinculada com sucesso!") }
+        fecharVinculo()
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -622,9 +663,10 @@ fun EnderecosScreen(
 
                                                                     TextButton(
                                                                         onClick = {
-                                                                            posicaoParaVincularNfc = posicao
+                                                                            posicaoIdParaVincularNfc = posicao.id
                                                                             bindingTagUidInput = tag?.uid ?: initialTagUid ?: ""
                                                                             bindingErrorMessage = null
+                                                                            tagVinculadaUid = null
                                                                         },
                                                                         modifier = Modifier.defaultMinSize(minHeight = dimensions.minTouchTarget)
                                                                     ) {
@@ -985,90 +1027,111 @@ fun EnderecosScreen(
     }
 
     // MODAL: Vincular / Alterar Etiqueta NFC (Fonte única de verdade: TagNFC)
-    val posVinculando = posicaoParaVincularNfc
+    // Logo após a rotação a lista ainda está vazia por um quadro: não zerar o id
+    val posVinculando = posicaoIdParaVincularNfc?.let { id -> allPosicoes.find { it.id == id } }
     if (posVinculando != null) {
+        val uidVinculado = tagVinculadaUid
+        val sucesso = uidVinculado != null
+        val corAnel = when {
+            sucesso -> OkTeal
+            bindingErrorMessage != null -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.outline
+        }
         AlertDialog(
-            onDismissRequest = { posicaoParaVincularNfc = null },
+            onDismissRequest = { fecharVinculo() },
+            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text("Vincular etiqueta NFC", style = MaterialTheme.typography.titleLarge)
             },
             text = {
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("Posição: ${posVinculando.codigo}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Aproxime a traseira do celular da etiqueta física (NTAG213) ou utilize o simulador abaixo.", style = MaterialTheme.typography.bodySmall)
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    OutlinedTextField(
-                        value = bindingTagUidInput,
-                        onValueChange = {
-                            bindingTagUidInput = it.uppercase()
-                            bindingErrorMessage = null
-                        },
-                        label = { Text("UID da tag NFC (7 bytes hex)") },
-                        placeholder = { Text("04:A1:2B:3C:4D:5E:01") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    if (bindingErrorMessage != null) {
-                        ModalValidationError(bindingErrorMessage ?: "")
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    OutlinedButton(
-                        onClick = { showNfcSimulatorForBinding = true },
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = dimensions.minTouchTarget),
-                        shape = RoundedCornerShape(dimensions.buttonCornerRadius),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            .size(120.dp)
+                            .border(2.dp, corAnel, CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(Res.drawable.ic_nfc),
-                            contentDescription = null, // Decorativo: o texto ao lado descreve a ação
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
+                            painter = painterResource(if (sucesso) Res.drawable.ic_check_circle else Res.drawable.ic_nfc),
+                            contentDescription = if (sucesso) "Tag vinculada" else "Aguardando leitura NFC",
+                            tint = if (sucesso) OkTeal else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(48.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Simular NFC", color = MaterialTheme.colorScheme.onSurface)
+                    }
+
+                    Text(
+                        text = if (sucesso) "Tag vinculada" else "Aproxime a traseira do celular da etiqueta fixa na prateleira",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (sucesso) OkTeal else MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+
+                    if (uidVinculado != null) {
+                        Text(
+                            text = uidVinculado,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.SemiBold,
+                            color = OkTeal
+                        )
+                    } else {
+                        bindingErrorMessage?.let { ModalValidationError(it) }
+
+                        OutlinedTextField(
+                            value = bindingTagUidInput,
+                            onValueChange = {
+                                bindingTagUidInput = it.uppercase()
+                                bindingErrorMessage = null
+                            },
+                            label = { Text("UID da tag NFC (7 bytes hex)") },
+                            placeholder = { Text("04:A1:2B:3C:4D:5E:01") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedButton(
+                            onClick = { showNfcSimulatorForBinding = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = dimensions.minTouchTarget),
+                            shape = RoundedCornerShape(dimensions.buttonCornerRadius),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_nfc),
+                                contentDescription = null, // Decorativo: o texto ao lado descreve a ação
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Simular NFC", color = MaterialTheme.colorScheme.onSurface)
+                        }
                     }
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        if (bindingTagUidInput.isNotBlank()) {
-                            coroutineScope.launch {
-                                val res = viewModel.vincularTag(posVinculando.id, bindingTagUidInput)
-                                if (res.isSuccess) {
-                                    snackbarHostState.showSnackbar("Tag ${bindingTagUidInput.trim().uppercase()} vinculada com sucesso!")
-                                    posicaoParaVincularNfc = null
-                                    bindingTagUidInput = ""
-                                    bindingErrorMessage = null
-                                } else {
-                                    bindingErrorMessage = res.exceptionOrNull()?.message
-                                }
-                            }
-                        }
-                    },
-                    enabled = bindingTagUidInput.isNotBlank(),
-                    modifier = Modifier.defaultMinSize(minHeight = dimensions.minTouchTarget),
-                    shape = RoundedCornerShape(dimensions.buttonCornerRadius),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Text("Concluir cadastro")
+                if (!sucesso) {
+                    Button(
+                        onClick = { coroutineScope.launch { tentarVincular(posVinculando.id, bindingTagUidInput) } },
+                        enabled = bindingTagUidInput.isNotBlank() && !vinculando,
+                        modifier = Modifier.defaultMinSize(minHeight = dimensions.minTouchTarget),
+                        shape = RoundedCornerShape(dimensions.buttonCornerRadius),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Text("Concluir cadastro")
+                    }
                 }
             },
             dismissButton = {
                 OutlinedButton(
-                    onClick = { posicaoParaVincularNfc = null },
+                    onClick = { fecharVinculo() },
                     modifier = Modifier.defaultMinSize(minHeight = dimensions.minTouchTarget),
                     shape = RoundedCornerShape(dimensions.buttonCornerRadius),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -1081,15 +1144,11 @@ fun EnderecosScreen(
 
     // Diálogo de Simulação NFC integrado para testes no emulador e Web
     if (showNfcSimulatorForBinding) {
+        // Sem onTagSelected: o próprio simulador já emite em NfcManager e o collector processa
         NfcSimulatorDialog(
             tagsDisponiveis = allTags,
             posicoes = allPosicoes,
-            onDismiss = { showNfcSimulatorForBinding = false },
-            onTagSelected = { uid ->
-                bindingTagUidInput = uid
-                bindingErrorMessage = null
-                NfcManager.onTagScanned(uid, force = true)
-            }
+            onDismiss = { showNfcSimulatorForBinding = false }
         )
     }
 }

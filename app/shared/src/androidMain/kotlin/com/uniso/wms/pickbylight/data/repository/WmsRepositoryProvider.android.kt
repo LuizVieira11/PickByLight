@@ -1,5 +1,6 @@
 package com.uniso.wms.pickbylight.data.repository
 
+import com.uniso.wms.pickbylight.data.settings.BrokerUrlDataStore
 import com.uniso.wms.pickbylight.domain.repository.WmsRepository
 
 actual object WmsRepositoryProvider {
@@ -12,7 +13,10 @@ actual object WmsRepositoryProvider {
 
     actual fun getRepository(): WmsRepository {
         return repositoryInstance ?: synchronized(this) {
-            repositoryInstance ?: InMemoryWmsRepository().also { repositoryInstance = it }
+            repositoryInstance ?: InMemoryWmsRepository(
+                tagsLoader = { BrokerUrlDataStore.getSavedTagsNfcJson() },
+                tagsSaver = { BrokerUrlDataStore.saveTagsNfcJson(it) }
+            ).also { repositoryInstance = it }
         }
     }
 }

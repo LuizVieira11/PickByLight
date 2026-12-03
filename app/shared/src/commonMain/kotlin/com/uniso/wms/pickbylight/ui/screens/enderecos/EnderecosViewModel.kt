@@ -256,8 +256,25 @@ class EnderecosViewModel(
         }
 
         // Verifica se a tag já está cadastrada em outra posição
-        val tagExistente = repository.getTagByUid(normalized)
-        if (tagExistente != null && tagExistente.posicaoId != posicaoId) {
+        var tagExistente = repository.getTagByUid(normalized)
+
+        // Releitura da mesma tag na mesma posição conta como sucesso
+        if (tagExistente?.posicaoId == posicaoId) {
+            feedbackController.triggerFeedback(FeedbackScenario.SUCCESS_BEEP_VIBRATE)
+            return Result.success(Unit)
+        }
+
+        // Tag órfã: a posição dela não existe mais (só as tags persistem), então libera o UID
+        if (tagExistente != null && repository.getPosicaoById(tagExistente.posicaoId) == null) {
+            val liberacao = repository.desvincularTag(tagExistente.uid)
+            if (liberacao.isFailure) {
+                feedbackController.triggerFeedback(FeedbackScenario.ERROR_CRITICAL_LONG_VIBRATE)
+                return liberacao
+            }
+            tagExistente = null
+        }
+
+        if (tagExistente != null) {
             val posExistente = repository.getPosicaoById(tagExistente.posicaoId)
             val pratExistente = posExistente?.let { repository.getPrateleiraById(it.prateleiraId) }
             val estExistente = pratExistente?.let { repository.getEstanteById(it.estanteId) }
@@ -270,7 +287,11 @@ class EnderecosViewModel(
         // Desvincula tag anterior desta posição caso existisse
         val tagAtualDestaPos = repository.getTagByPosicaoId(posicaoId)
         if (tagAtualDestaPos != null && tagAtualDestaPos.uid != normalized) {
-            repository.desvincularTag(tagAtualDestaPos.uid)
+            val remocao = repository.desvincularTag(tagAtualDestaPos.uid)
+            if (remocao.isFailure) {
+                feedbackController.triggerFeedback(FeedbackScenario.ERROR_CRITICAL_LONG_VIBRATE)
+                return remocao
+            }
         }
 
         val novaTag = TagNFC(

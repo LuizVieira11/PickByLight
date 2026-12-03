@@ -20,8 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.uniso.wms.pickbylight.data.mqtt.MqttAutoConexao
 import com.uniso.wms.pickbylight.data.mqtt.MqttServiceProvider
 import com.uniso.wms.pickbylight.data.repository.WmsRepositoryProvider
 import com.uniso.wms.pickbylight.ui.components.MqttDisconnectedBanner
@@ -39,6 +38,9 @@ import com.uniso.wms.pickbylight.ui.screens.separacao.SeparacaoScreen
 import com.uniso.wms.pickbylight.ui.theme.WmsTheme
 import com.uniso.wms.pickbylight.util.FeedbackController
 
+// Uma instância por processo: os ViewModels sobrevivem à rotação e guardam esta referência
+private val feedbackControllerDoProcesso by lazy { FeedbackController() }
+
 @Composable
 fun App(
     onCloseApp: (() -> Unit)? = null
@@ -48,7 +50,7 @@ fun App(
             val navController = rememberNavController()
             val repository = remember { WmsRepositoryProvider.getRepository() }
             val mqttService = remember { MqttServiceProvider.getMqttService() }
-            val feedbackController = remember { FeedbackController() }
+            val feedbackController = remember { feedbackControllerDoProcesso }
 
             val mqttState by mqttService.connectionState.collectAsState()
             var passedTagUidForEnderecos by remember { mutableStateOf<String?>(null) }
@@ -63,9 +65,7 @@ fun App(
 
             // Conexão automática ao iniciar o aplicativo em background
             LaunchedEffect(Unit) {
-                withContext(Dispatchers.Default) {
-                    mqttService.connect()
-                }
+                MqttAutoConexao.conectarUmaVez(mqttService)
             }
 
             Surface(

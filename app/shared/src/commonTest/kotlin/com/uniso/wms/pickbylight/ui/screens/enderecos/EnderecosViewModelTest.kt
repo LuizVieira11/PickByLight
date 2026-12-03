@@ -2,6 +2,8 @@ package com.uniso.wms.pickbylight.ui.screens.enderecos
 
 import com.uniso.wms.pickbylight.data.mqtt.FakeMqttService
 import com.uniso.wms.pickbylight.data.repository.InMemoryWmsRepository
+import com.uniso.wms.pickbylight.data.repository.TagsNfcCodec
+import com.uniso.wms.pickbylight.domain.model.TagNFC
 import com.uniso.wms.pickbylight.nfc.NfcController
 import com.uniso.wms.pickbylight.nfc.NfcManager
 import com.uniso.wms.pickbylight.util.FeedbackController
@@ -122,6 +124,29 @@ class EnderecosViewModelTest {
         val tagGravada = repository.getTagByUid("04:AA:BB:CC:DD:EE:01")
         assertNotNull(tagGravada)
         assertEquals("POS_A3_03", tagGravada.posicaoId)
+    }
+
+    // ESPECIFICACAO 3.2 Vinculação NFC: reler a tag que já está nesta posição é sucesso
+    @Test
+    fun testReleituraDaMesmaTagNaMesmaPosicaoEhSucesso() = runTest {
+        val res = viewModel.vincularTag("POS_A1_01", "04:A1:2B:3C:4D:5E:01")
+
+        assertTrue(res.isSuccess)
+        assertEquals(9, repository.getTagsNFC().first().size)
+        assertEquals("POS_A1_01", repository.getTagByUid("04:A1:2B:3C:4D:5E:01")?.posicaoId)
+    }
+
+    // ESPECIFICACAO 3.2 Vinculação NFC: tag de posição que não existe mais pode ser reutilizada
+    @Test
+    fun testTagOrfaEhLiberadaAoVincular() = runTest {
+        val salvo = TagsNfcCodec.encode(listOf(TagNFC("04:77:77:77:77:77:77", "POS_INEXISTENTE", 1)))
+        val repo = InMemoryWmsRepository(tagsLoader = { salvo })
+        val vm = EnderecosViewModel(repo, mqttService, feedbackController)
+
+        val res = vm.vincularTag("POS_A1_01", "04:77:77:77:77:77:77")
+
+        assertTrue(res.isSuccess)
+        assertEquals("POS_A1_01", repo.getTagByUid("04:77:77:77:77:77:77")?.posicaoId)
     }
 
     @Test

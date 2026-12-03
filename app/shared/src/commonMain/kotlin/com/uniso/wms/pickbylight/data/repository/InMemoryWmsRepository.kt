@@ -13,19 +13,28 @@ import com.uniso.wms.pickbylight.domain.model.TipoMovimentacao
 import com.uniso.wms.pickbylight.domain.model.criarItemComEstoque
 import com.uniso.wms.pickbylight.domain.repository.WmsRepository
 import com.uniso.wms.pickbylight.util.generateUUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Repositório em memória com StateFlow reativo.
  * Implementa validação estrita de integridade referencial, unicidade composta
  * e regras de negócio para Web e ambiente de testes.
+ * Com [tagsLoader]/[tagsSaver], só as tags NFC persistem; o resto volta ao seed a cada boot.
  */
 class InMemoryWmsRepository(
-    autoSeed: Boolean = true
+    autoSeed: Boolean = true,
+    private val tagsLoader: (suspend () -> String?)? = null,
+    private val tagsSaver: (suspend (String) -> Unit)? = null
 ) : WmsRepository {
 
     private val estantesState = MutableStateFlow<List<Estante>>(emptyList())
@@ -35,6 +44,9 @@ class InMemoryWmsRepository(
     private val itensState = MutableStateFlow<List<Item>>(emptyList())
     private val estoquesPosicaoState = MutableStateFlow<List<EstoquePosicao>>(emptyList())
     private val movimentacoesState = MutableStateFlow<List<Movimentacao>>(emptyList())
+
+    private val tagsMutex = Mutex()
+    private var tagsLoaded = tagsLoader == null
 
     init {
         if (autoSeed) {
@@ -130,15 +142,54 @@ class InMemoryWmsRepository(
     }
 
     // --- Tags NFC (Fonte Única de Verdade) ---
-    override fun getTagsNFC(): Flow<List<TagNFC>> = tagsNfcState.asStateFlow()
 
-    override suspend fun getTagByUid(uid: String): TagNFC? =
+    // Falha de leitura não marca como carregado: escrever agora sobrescreveria o disco com o seed.
+    private suspend fun loadTagsLocked(): Boolean {
+        if (tagsLoaded) return true
+        val raw = try {
+            tagsLoader?.invoke()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            println("[TAGS_STORAGE] Falha ao ler as tags salvas: ${e.message}")
+            return false
+        }
+        TagsNfcCodec.decode(raw)?.let { tagsNfcState.value = it }
+        tagsLoaded = true
+        return true
+    }
+
+    // Grava antes de mudar a memória, o que dispensa rollback.
+    private suspend fun commitTagsLocked(nova: List<TagNFC>): Result<Unit> = try {
+        withContext(NonCancellable) {
+            tagsSaver?.invoke(TagsNfcCodec.encode(nova))
+            tagsNfcState.value = nova
+        }
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(IllegalStateException("Não foi possível salvar o vínculo da tag: ${e.message}"))
+    }
+
+    private fun falhaDeLeituraDasTags(): Result<Unit> =
+        Result.failure(IllegalStateException("Não foi possível ler as tags salvas. Tente de novo."))
+
+    override fun getTagsNFC(): Flow<List<TagNFC>> =
+        tagsNfcState.onStart { tagsMutex.withLock { loadTagsLocked() } }
+
+    override suspend fun getTagByUid(uid: String): TagNFC? = tagsMutex.withLock {
+        loadTagsLocked()
         tagsNfcState.value.find { it.uid.equals(uid, ignoreCase = true) }
+    }
 
-    override suspend fun getTagByPosicaoId(posicaoId: String): TagNFC? =
+    override suspend fun getTagByPosicaoId(posicaoId: String): TagNFC? = tagsMutex.withLock {
+        loadTagsLocked()
         tagsNfcState.value.find { it.posicaoId == posicaoId }
+    }
 
-    override suspend fun vincularTag(tag: TagNFC): Result<Unit> {
+    override suspend fun vincularTag(tag: TagNFC): Result<Unit> = tagsMutex.withLock {
+        if (!loadTagsLocked()) return falhaDeLeituraDasTags()
         if (posicoesState.value.none { it.id == tag.posicaoId }) {
             return Result.failure(IllegalArgumentException("Posição '${tag.posicaoId}' inexistente"))
         }
@@ -149,14 +200,14 @@ class InMemoryWmsRepository(
         if (current.any { it.posicaoId == tag.posicaoId }) {
             return Result.failure(IllegalArgumentException("Posição '${tag.posicaoId}' já possui tag vinculada"))
         }
-        tagsNfcState.value = current + tag
-        return Result.success(Unit)
+        commitTagsLocked(current + tag)
     }
 
-    override suspend fun desvincularTag(uid: String): Result<Unit> {
+    override suspend fun desvincularTag(uid: String): Result<Unit> = tagsMutex.withLock {
+        if (!loadTagsLocked()) return falhaDeLeituraDasTags()
         val current = tagsNfcState.value
-        tagsNfcState.value = current.filterNot { it.uid.equals(uid, ignoreCase = true) }
-        return Result.success(Unit)
+        val filtradas = current.filterNot { it.uid.equals(uid, ignoreCase = true) }
+        if (filtradas.size == current.size) Result.success(Unit) else commitTagsLocked(filtradas)
     }
 
     // --- Itens ---
@@ -322,8 +373,9 @@ class InMemoryWmsRepository(
     }
 
     // --- Reset ---
-    override suspend fun resetarDadosDemo(): Result<Unit> {
+    override suspend fun resetarDadosDemo(): Result<Unit> = tagsMutex.withLock {
         popularSeed()
-        return Result.success(Unit)
+        tagsLoaded = true // o reset vence uma carga pendente
+        commitTagsLocked(tagsNfcState.value)
     }
 }

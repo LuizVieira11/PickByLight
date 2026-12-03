@@ -28,6 +28,7 @@ actual object BrokerUrlDataStore {
     private val KEY_PROTOCOL_MODE = stringPreferencesKey("mqtt_protocol_mode")
     private val KEY_CLIENT_ID = stringPreferencesKey("mqtt_client_id")
     private val KEY_ESP_INVENTORY = stringPreferencesKey("mqtt_esp_inventory_json")
+    private val KEY_TAGS_NFC = stringPreferencesKey("wms_tags_nfc_json")
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val clientIdMutex = Mutex()
 
@@ -44,6 +45,9 @@ actual object BrokerUrlDataStore {
 
     @Volatile
     private var memoryEspInventoryJson: String? = null
+
+    @Volatile
+    private var memoryTagsNfcJson: String? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val sharedBrokerUrlFlow: Flow<String?> = dataStoreHolder
@@ -190,6 +194,15 @@ actual object BrokerUrlDataStore {
         }
         return memoryEspInventoryJson
     }
+
+    // Só Android (o Wasm não persiste tags). Chave ausente = nunca persistido; exceções sobem ao repositório.
+    suspend fun saveTagsNfcJson(rawJson: String) {
+        dataStoreInstance?.edit { prefs -> prefs[KEY_TAGS_NFC] = rawJson }
+        memoryTagsNfcJson = rawJson
+    }
+
+    suspend fun getSavedTagsNfcJson(): String? =
+        dataStoreInstance?.data?.map { it[KEY_TAGS_NFC] }?.first() ?: memoryTagsNfcJson
 
     private fun parseProtocolMode(raw: String?): MqttProtocolMode =
         MqttProtocolMode.entries.firstOrNull { it.name == raw } ?: MqttProtocolMode.AUTO

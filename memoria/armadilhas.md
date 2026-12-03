@@ -13,3 +13,7 @@
 - **PNG do adb corrompido** quando passa por `>` do PowerShell. O hook do RTK bloqueia Read de PNG grande: gere uma prévia JPEG reduzida.
 - **ESP do simulador (`esp-a1b2c3`) ONLINE no app:** o simulador foi fechado sem `x` e deixou retidos no broker.
 - **Simulador acusando falso erro:** `CH09` existe com 14 canais (use `CH15` para canal inválido); limpe os retidos no início; o wildcard MQTT no check era inválido.
+- **Android usava `InMemoryWmsRepository`** (`WmsRepositoryProvider.android.kt`); Room (`RoomWmsRepositoryImpl`) está inativo, sem KSP nem room-compiler. Só tags NFC (DataStore `wms_tags_nfc_json`) e inventário de ESPs persistem; estantes, posições, itens e estoque voltam ao seed a cada boot.
+- **`showSnackbar` suspende até o snackbar sumir:** fechar o diálogo antes, ou lançar o snackbar em outro `launch`.
+- **`collectLatest` cancela trabalho no meio:** não use em leitura NFC que grava (vínculo pela metade).
+- **`LaunchedEffect(Unit)` no `App` roda de novo a cada recriação da Activity** (rotação): efeito de uma vez por processo vai para um object (`MqttAutoConexao`).
