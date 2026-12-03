@@ -14,3 +14,4 @@
 - [armadilhas.md](armadilhas.md): erros que já custaram tempo (testes, Cline, Wasm, ESP32, adb).
 - [decisoes.md](decisoes.md): decisões do usuário com o porquê.
 - [handoff/bancada-esp32.md](handoff/bancada-esp32.md): testes de bancada e dados de hardware pendentes.
+- [handoff/untangle-codebase.md](handoff/untangle-codebase.md): refactor em andamento, log de decisões.
