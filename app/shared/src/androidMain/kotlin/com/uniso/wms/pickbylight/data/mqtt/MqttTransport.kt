@@ -27,10 +27,7 @@ data class MqttConnectConfig(
 
 data class MqttConnectResult(
     val protocol: MqttProtocol,
-    val returnCode: Int,
-    val serverKeepAliveSeconds: Int? = null,
-    val maxPacketSize: Int? = null,
-    val receiveMaximum: Int? = null
+    val returnCode: Int
 )
 
 /** Propriedades MQTT 5 (Etapa 4b). Ignoradas pelo transporte v3 na Etapa 4a. */

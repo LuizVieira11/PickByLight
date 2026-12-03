@@ -213,14 +213,6 @@ fun CatalogoScreen(
                     }
                 }
 
-                is CatalogoUiState.Error -> {
-                    ErrorState(
-                        message = state.message,
-                        onRetry = { /* StateFlow automatically retries */ },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-
                 is CatalogoUiState.Success -> {
                     Column(
                         modifier = Modifier

@@ -1,6 +1,6 @@
 # Especificação Inicial e Técnica - App Mobile/Web WMS (Pick-by-Light)
 
-**Objetivo:** Desenvolver a interface visual (UI), os fluxos lógicos (UX) e a camada de persistência e comunicação local do aplicativo WMS (Warehouse Management System). Nesta **Fase 1**, o sistema operará **sem** dependência de um backend relacional externo (API REST/PostgreSQL), utilizando armazenamento local (Room Database / Mock em memória) com dados pré-carregados (*seed*). A comunicação externa será focada no disparo e monitoramento de requisições **MQTT** diretamente para a camada de hardware (ESP32 e fitas/módulos de LED) e leitura física via **NFC nativo**.
+**Objetivo:** Desenvolver a interface visual (UI), os fluxos lógicos (UX) e a camada de persistência e comunicação local do aplicativo WMS (Warehouse Management System). Nesta **Fase 1**, o sistema operará **sem** dependência de um backend relacional externo (API REST/PostgreSQL), utilizando armazenamento local (repositório em memória; vínculos NFC e inventário de ESPs persistidos em DataStore) com dados pré-carregados (*seed*). A comunicação externa será focada no disparo e monitoramento de requisições **MQTT** diretamente para a camada de hardware (ESP32 e fitas/módulos de LED) e leitura física via **NFC nativo**.
 
 ---
 
@@ -10,7 +10,7 @@
 * **Linguagem e Framework:** Kotlin utilizando **Jetpack Compose / Compose Multiplatform (CMP)** sob arquitetura **MVVM (Model-View-ViewModel)** com padrão *Repository* e *Unidirectional Data Flow (UDF)*.
 * **Responsividade (Crucial):** O design deve ser *mobile-first*, focado na ergonomia de quem segura o celular ou coletor de dados com apenas uma mão, mas **obrigatoriamente responsivo** para tablets industriais e monitores.
 * **Versão Web:** A estrutura em Compose Multiplatform deve manter a camada de UI e regras de negócio desacopladas (`commonMain`), preparando o projeto para compilação Web (Kotlin/Wasm ou Kotlin/JS) para uso em estações de trabalho administrativas.
-* **Armazenamento de Estado:** Banco de dados local **Room (SQLite)** ou repositório em memória com `StateFlow` para simular o estoque, movimentações e a hierarquia de endereços.
+* **Armazenamento de Estado:** Repositório em memória com `StateFlow` (sem Room/SQLite nesta fase; vínculos NFC persistem em DataStore) para simular o estoque, movimentações e a hierarquia de endereços.
 * **Comunicação IoT:** Cliente MQTT integrado (Eclipse Paho MQTT / HiveMQ) operando como *Singleton* reativo.
 
 ### 1.2. Breakpoints de Responsividade
@@ -49,12 +49,12 @@ Para emular a experiência industrial do RFID sem depender de leitores externos 
 
 ---
 
-## 2. Estrutura de Dados Local (Mock / Room Database)
+## 2. Estrutura de Dados Local (repositório em memória)
 
 ### 2.1. Dicionário de Entidades
 > **Observação Geral sobre Geração de IDs:** Todos os identificadores primários (`id`) das entidades `Estante`, `Prateleira`, `Posicao`, `Item` e `Movimentacao` são do tipo `String` gerados na camada de aplicação por `UUID.randomUUID().toString()` (padrão UUID v4 em string lowercase), garantindo consistência e permitindo futura sincronização offline-first sem colisão.
 
-O banco de dados local (Room) e o repositório em memória devem implementar as 6 entidades abaixo:
+O repositório em memória deve implementar as 6 entidades abaixo:
 
 | Entidade | Campos Principais | Regras e Relacionamentos |
 | :--- | :--- | :--- |
@@ -63,7 +63,7 @@ O banco de dados local (Room) e o repositório em memória devem implementar as 
 | **`Posicao`** | `id` (PK), `prateleira_id` (FK), `codigo` (Unique composto com `prateleira_id`), `limites_lap`, `led_id` (Unique) | Subdivisão final da `Prateleira`. Índice único composto: `(prateleira_id, codigo)`. O mesmo código pode existir em pais diferentes. `limites_lap`: dimensões físicas no formato `LxA x P` seguido de unidade (`cm` ou `mm`). Exemplos válidos: `30x20x40cm`, `150x80x200mm`. Validação por regex (ver Seção 2.2). O vínculo NFC **não** é armazenado nesta entidade; é resolvido exclusivamente via tabela `TagNFC` (fonte única de verdade). O status 'vinculada' é derivado por JOIN/consulta. `id` gerado via UUID v4. |
 | **`TagNFC`** | `uid` (PK - Hex 7 bytes), `posicao_id` (FK Unique), `data_vinculo` | Mapeamento rápido (`UID <-> Posicao`) para resolução em $O(1)$ após leitura física. **Fonte única de verdade** do vínculo UID $\leftrightarrow$ Posição. Nenhum outro campo `tagUid` deve existir em outras entidades para evitar duplicação. |
 | **`Item`** | `id` (PK), `sku` (Unique), `nome`, `categoria`, `unidade`, `estoque_minimo`, `quantidade_estoque`, `posicao_id` (FK Nullable), `em_separacao` (Boolean) | Produto do catálogo. Contém flag `em_separacao` para controle de *lock* otimista local. `id` gerado via UUID v4. |
-| **`Movimentacao`** | `id` (PK), `tipo` (`ENTRADA` / `SAIDA` / `TRANSFERENCIA`), `item_id` (FK), `posicao_id` (FK), `quantidade`, `observacao`, `timestamp`, `usuario`, `modo_manual` (Boolean) | Histórico imutável de auditoria para rastreabilidade das operações na maquete. `id` gerado por `UUID.randomUUID().toString()` na camada de aplicação (padrão UUID v4 em string lowercase). Alternativamente, `@PrimaryKey(autoGenerate = true)` do Room, mas UUID é preferível para permitir futura sincronização offline-first sem colisão. Campo `modo_manual` marca operações realizadas em modo degradado (LED indisponível), útil para relatórios de confiabilidade. |
+| **`Movimentacao`** | `id` (PK), `tipo` (`ENTRADA` / `SAIDA` / `TRANSFERENCIA`), `item_id` (FK), `posicao_id` (FK), `quantidade`, `observacao`, `timestamp`, `usuario`, `modo_manual` (Boolean) | Histórico imutável de auditoria para rastreabilidade das operações na maquete. `id` gerado por `UUID.randomUUID().toString()` na camada de aplicação (padrão UUID v4 em string lowercase). UUID é preferível a um contador para permitir futura sincronização offline-first sem colisão. Campo `modo_manual` marca operações realizadas em modo degradado (LED indisponível), útil para relatórios de confiabilidade. |
 
 ### 2.2. Estruturas de Dados em Kotlin (`data class`)
 
@@ -82,7 +82,7 @@ data class Estante(
     val setor: String = "Geral"
 )
 
-// Room: @Entity(indices = [Index(value = ["estanteId", "codigo"], unique = true)])
+// Único por: estanteId, codigo
 data class Prateleira(
     val id: String = UUID.randomUUID().toString(), // UUID v4
     val estanteId: String,
@@ -90,7 +90,7 @@ data class Prateleira(
     val ledIdPonta: String
 )
 
-// Room: @Entity(indices = [Index(value = ["prateleiraId", "codigo"], unique = true)])
+// Único por: prateleiraId, codigo
 data class Posicao(
     val id: String = UUID.randomUUID().toString(), // UUID v4
     val prateleiraId: String,
@@ -132,7 +132,7 @@ data class Movimentacao(
 ```
 
 ### 2.3. Dados de Seed (Mock Inicial para Apresentação)
-Ao inicializar o aplicativo pela primeira vez, o sistema deve popular automaticamente o banco local com **2 estantes, 4 prateleiras, 8 posições, 6 vínculos NFC e 5 itens**.
+Ao inicializar o aplicativo pela primeira vez, o sistema deve popular automaticamente o repositório local com **2 estantes, 4 prateleiras, 8 posições, 6 vínculos NFC e 5 itens**.
 *(Nota: O seed respeita unicidade composta. Códigos podem se repetir entre pais, ex.: `POS-01` em `PRAT-A1` e em `PRAT-B1`).*
 
 * **Estantes (2):**
@@ -201,7 +201,7 @@ Fluxo em cascata (*Estante -> Prateleira -> Posição*) para mapear o armazém f
      * **Limites Físicos (L×A×P):** Campo de texto com máscara e validação regex `^\d{1,4}x\d{1,4}x\d{1,4}(cm|mm)$` (ex.: `30x20x40cm`). Exibir erro inline se inválido: *"Formato esperado: 30x20x40cm ou 150x80x200mm"*.
      * **ID do LED Posicional:** Obrigatório, único. Botão `[Testar LED]` (dispara MQTT `TESTE_LED` — ver Seção 4.3).
      * **Ação Chave — `[Escanear Etiqueta NFC]`:** Abre um *BottomSheet* ou Modal com animação de ondas de rádio: *"Aproxime a traseira do celular da etiqueta fixa na prateleira"*.
-     * Ao detectar a tag: valida o formato hexadecimal de 7 bytes, aplica debounce de $2\text{ s}$ e verifica unicidade. A vinculação deve ser gravada **exclusivamente** como um novo registro na tabela `TagNFC` (nunca em `Posicao`). Garantir transação atômica (`@Transaction` no Room):
+     * Ao detectar a tag: valida o formato hexadecimal de 7 bytes, aplica debounce de $2\text{ s}$ e verifica unicidade. A vinculação deve ser gravada **exclusivamente** como um novo registro na tabela `TagNFC` (nunca em `Posicao`). Garantir atomicidade (gravação antes de atualizar a memória):
        * Se válida e livre: vibra curto, exibe o UID lido em destaque verde e habilita `[Concluir Cadastro]`.
        * Se já estiver em uso: vibra longo e exibe erro *"Tag já cadastrada em [Estante X > Prat Y > Pos Z]"*.
 
@@ -296,7 +296,7 @@ Acessível por ícone de engrenagem no canto superior direito do Dashboard. Agru
   * Switch `Feedback Tátil (Vibração)`: habilita/desabilita vibrações.
   * Slider `Volume dos Bipes` ($0\text{–}100\%$).
 * **Dados e Demonstração (Mock):**
-  * Botão **`[Resetar Dados de Demonstração]`**: apaga o banco Room local e recarrega o *seed* inicial (útil antes de apresentações).
+  * Botão **`[Resetar Dados de Demonstração]`**: descarta os dados locais e recarrega o *seed* inicial (útil antes de apresentações).
   * Botão **`[Exportar Snapshot JSON]`**: gera arquivo JSON com todo o estado atual (endereços, itens, movimentações) e compartilha via `Intent.ACTION_SEND`.
   * Toggle `Modo Debug NFC`: exibe botão flutuante `[Simular Leitura NFC]` em todas as telas que aceitam leitura.
 * **Sobre:**

@@ -14,11 +14,6 @@ expect object BrokerUrlDataStore {
     fun getBrokerUrl(): Flow<String?>
 
     /**
-     * Atalho para getBrokerUrl() mantendo compatibilidade.
-     */
-    val savedBrokerUrlFlow: Flow<String?>
-
-    /**
      * Persiste a nova URL do Broker MQTT no DataStore.
      */
     suspend fun saveBrokerUrl(url: String)

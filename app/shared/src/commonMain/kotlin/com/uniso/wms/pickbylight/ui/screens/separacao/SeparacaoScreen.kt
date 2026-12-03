@@ -124,14 +124,6 @@ fun SeparacaoScreen(
     var showCancelPickingConfirmDialog by remember { mutableStateOf(false) }
     var showNfcSimulator by remember { mutableStateOf(false) }
 
-    // Formatação de endereço hierárquico
-    fun formatEndereco(est: Estante?, prat: Prateleira?, pos: Posicao?): String {
-        val estanteStr = est?.nome?.takeIf { it.isNotBlank() } ?: est?.codigo ?: "Estante"
-        val pratStr = prat?.codigo?.takeIf { it.isNotBlank() } ?: "Prat"
-        val posStr = pos?.codigo?.takeIf { it.isNotBlank() } ?: "Pos"
-        return "$estanteStr · $pratStr · $posStr"
-    }
-
     // Interceptação do botão Voltar (Seção 3.7 da Especificação)
     PlatformBackHandler {
         when (uiState.etapa) {

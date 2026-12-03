@@ -38,7 +38,6 @@ data class ItemCardUi(
 sealed interface CatalogoUiState {
     object Loading : CatalogoUiState
     object Empty : CatalogoUiState
-    data class Error(val message: String) : CatalogoUiState
     data class Success(
         val itens: List<ItemCardUi>,
         val totalItensCount: Int,
@@ -75,10 +74,6 @@ class CatalogoViewModel(
 
     fun toggleApenasAbaixoMinimo() {
         _apenasAbaixoMinimo.value = !_apenasAbaixoMinimo.value
-    }
-
-    fun setApenasAbaixoMinimo(enabled: Boolean) {
-        _apenasAbaixoMinimo.value = enabled
     }
 
     val uiState: StateFlow<CatalogoUiState> = combine(
@@ -228,18 +223,6 @@ class CatalogoViewModel(
             feedbackController.triggerFeedback(FeedbackScenario.ERROR_CRITICAL_LONG_VIBRATE)
         }
         return result
-    }
-
-    /**
-     * Sobrecarga para compatibilidade com transferências quando a origem é omitida
-     * (assume a primeira posição onde o item possui saldo).
-     */
-    suspend fun moverItem(itemId: String, novaPosicaoId: String, quantidade: Int): Result<Unit> {
-        val itemComEstoque = repository.getItemComEstoqueById(itemId)
-            ?: return Result.failure(IllegalArgumentException("Item não encontrado."))
-        val origem = itemComEstoque.estoques.firstOrNull { it.quantidade > 0 }
-            ?: return Result.failure(IllegalArgumentException("Item não possui posição com estoque para transferência."))
-        return moverItem(itemId, origem.posicaoId, novaPosicaoId, quantidade)
     }
 
     /**

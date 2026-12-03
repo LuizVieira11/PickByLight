@@ -14,9 +14,6 @@ actual object BrokerUrlDataStore {
 
     actual fun getBrokerUrl(): Flow<String?> = sharedFlow
 
-    actual val savedBrokerUrlFlow: Flow<String?>
-        get() = sharedFlow
-
     actual suspend fun saveBrokerUrl(url: String) {
         val clean = url.trim()
         savedUrlState.value = clean.ifBlank { null }

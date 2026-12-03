@@ -241,14 +241,6 @@ fun EnderecosScreen(
                     )
                 }
 
-                is EnderecosUiState.Error -> {
-                    ErrorState(
-                        title = "Erro ao carregar endereços",
-                        message = state.message,
-                        onRetry = { viewModel.setSearchQuery("") }
-                    )
-                }
-
                 is EnderecosUiState.Success -> {
                     // Busca, filtros e "Nova estante" rolam junto com a lista (LazyColumn)
                     LazyColumn(

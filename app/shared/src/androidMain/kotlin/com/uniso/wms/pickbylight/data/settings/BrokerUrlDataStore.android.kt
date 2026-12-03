@@ -94,9 +94,6 @@ actual object BrokerUrlDataStore {
 
     actual fun getBrokerUrl(): Flow<String?> = sharedBrokerUrlFlow
 
-    actual val savedBrokerUrlFlow: Flow<String?>
-        get() = sharedBrokerUrlFlow
-
     actual suspend fun saveBrokerUrl(url: String) {
         val clean = url.trim()
         memoryMirror.value = clean.ifBlank { null }

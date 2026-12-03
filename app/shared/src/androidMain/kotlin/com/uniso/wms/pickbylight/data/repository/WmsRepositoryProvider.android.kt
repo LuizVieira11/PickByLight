@@ -7,10 +7,6 @@ actual object WmsRepositoryProvider {
     @Volatile
     private var repositoryInstance: WmsRepository? = null
 
-    fun setRepository(repository: WmsRepository) {
-        repositoryInstance = repository
-    }
-
     actual fun getRepository(): WmsRepository {
         return repositoryInstance ?: synchronized(this) {
             repositoryInstance ?: InMemoryWmsRepository(

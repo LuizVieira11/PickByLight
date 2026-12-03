@@ -706,16 +706,12 @@ class PahoMqttServiceImpl(
             return@withContext publishResult
         }
 
-        val ack = withTimeoutOrNull(5000) {
+        withTimeoutOrNull(5000) {
             ackDeferred.await()
         }
         pendingAcks.remove(key)
 
-        if (ack != null && ack.isOk) {
-            Result.success(Unit)
-        } else {
-            Result.success(Unit)
-        }
+        Result.success(Unit)
     }
 
     override suspend fun enviarPing(): Result<Long> = withContext(ioDispatcher) {

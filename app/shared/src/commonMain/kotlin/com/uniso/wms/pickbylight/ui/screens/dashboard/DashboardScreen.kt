@@ -47,7 +47,6 @@ import com.uniso.wms.pickbylight.domain.model.TipoMovimentacao
 import com.uniso.wms.pickbylight.domain.repository.WmsRepository
 import com.uniso.wms.pickbylight.ui.components.PrimaryButton
 import com.uniso.wms.pickbylight.ui.components.ScreenHeader
-import com.uniso.wms.pickbylight.ui.responsive.WindowSizeClass
 import com.uniso.wms.pickbylight.ui.theme.InkMuted
 import com.uniso.wms.pickbylight.ui.theme.LocalWmsDimensions
 import com.uniso.wms.pickbylight.ui.theme.OkTeal
@@ -74,7 +73,6 @@ import pickbylight.app.shared.generated.resources.ic_wifi
 
 @Composable
 fun DashboardScreen(
-    windowSize: WindowSizeClass,
     repository: WmsRepository,
     mqttService: MqttService,
     feedbackController: FeedbackController,

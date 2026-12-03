@@ -46,7 +46,7 @@ fun App(
     onCloseApp: (() -> Unit)? = null
 ) {
     WmsTheme {
-        ResponsiveContainer { windowSize ->
+        ResponsiveContainer {
             val navController = rememberNavController()
             val repository = remember { WmsRepositoryProvider.getRepository() }
             val mqttService = remember { MqttServiceProvider.getMqttService() }
@@ -88,7 +88,6 @@ fun App(
                         ) {
                             composable(Screen.Dashboard.route) {
                                 DashboardScreen(
-                                    windowSize = windowSize,
                                     repository = repository,
                                     mqttService = mqttService,
                                     feedbackController = feedbackController,

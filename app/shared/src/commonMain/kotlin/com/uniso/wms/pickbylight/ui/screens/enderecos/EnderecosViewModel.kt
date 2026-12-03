@@ -46,7 +46,6 @@ data class EstanteItemUi(
 sealed interface EnderecosUiState {
     object Loading : EnderecosUiState
     object Empty : EnderecosUiState
-    data class Error(val message: String) : EnderecosUiState
     data class Success(
         val estantes: List<EstanteItemUi>,
         val totalPosicoes: Int,

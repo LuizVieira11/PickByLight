@@ -29,22 +29,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Representa a intenção de retirada de um item em uma posição física específica.
- */
-data class ItemRetirada(
-    val itemId: String,
-    val posicaoId: String,
-    val quantidade: Int
-)
-
-/**
  * Item individual a ser retirado dentro de uma posição de coleta.
  */
 data class ItemParaColeta(
     val item: Item,
     val quantidadeDesejada: Int,
-    val quantidadeConfirmada: Int = quantidadeDesejada,
-    val posicaoOrigemId: String = ""
+    val quantidadeConfirmada: Int = quantidadeDesejada
 )
 
 /**
@@ -94,9 +84,6 @@ data class SeparacaoUiState(
 
     val totalPassos: Int
         get() = passos.size
-
-    val totalItensParaColeta: Int
-        get() = passos.sumOf { passo -> passo.itens.sumOf { it.quantidadeDesejada } }
 
     val progressoFracao: Float
         get() = if (totalPassos > 0) (passoAtualIndex + 1).toFloat() / totalPassos else 0f
@@ -445,8 +432,7 @@ class SeparacaoViewModel(
                     ItemParaColeta(
                         item = dadosItem.first,
                         quantidadeDesejada = dadosItem.second,
-                        quantidadeConfirmada = dadosItem.second,
-                        posicaoOrigemId = loc.first.id
+                        quantidadeConfirmada = dadosItem.second
                     )
                 }
 
@@ -530,27 +516,6 @@ class SeparacaoViewModel(
                 tarefas = tarefasOtimizadas
             )
         }
-    }
-
-    /**
-     * Sobrecarga compatível para iniciar coleta a partir de retiradas explícitas.
-     */
-    fun iniciarColetaComRetiradas(
-        itensDisponiveis: List<Item>,
-        posicoes: List<Posicao>,
-        prateleiras: List<Prateleira>,
-        estantes: List<Estante>,
-        tagsNfc: List<TagNFC>,
-        retiradas: List<ItemRetirada>
-    ) {
-        iniciarColetaComTarefas(
-            itensDisponiveis = itensDisponiveis,
-            posicoes = posicoes,
-            prateleiras = prateleiras,
-            estantes = estantes,
-            tagsNfc = tagsNfc,
-            tarefas = retiradas.map { TarefaSeparacao(it.itemId, it.posicaoId, it.quantidade) }
-        )
     }
 
     /**
@@ -727,8 +692,7 @@ class SeparacaoViewModel(
                         posicao = posLida,
                         prateleira = pratLida,
                         estante = estLida,
-                        tagNfc = tagLida,
-                        itens = passo.itens.map { it.copy(posicaoOrigemId = posLida.id) }
+                        tagNfc = tagLida
                     )
 
                     _uiState.update { state ->

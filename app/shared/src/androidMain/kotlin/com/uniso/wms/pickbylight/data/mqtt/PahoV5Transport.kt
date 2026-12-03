@@ -108,15 +108,11 @@ class PahoV5Transport : MqttTransport {
                 throw MqttException(rc)
             }
 
-            val respProps = token.responseProperties
             client = created
             Result.success(
                 MqttConnectResult(
                     protocol = MqttProtocol.V5_0,
-                    returnCode = rc,
-                    serverKeepAliveSeconds = respProps?.serverKeepAlive,
-                    maxPacketSize = respProps?.maximumPacketSize?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt(),
-                    receiveMaximum = respProps?.receiveMaximum
+                    returnCode = rc
                 )
             )
         } catch (e: Exception) {

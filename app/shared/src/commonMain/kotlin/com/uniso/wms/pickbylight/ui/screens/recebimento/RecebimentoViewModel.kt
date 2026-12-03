@@ -60,8 +60,6 @@ data class RecebimentoUiState(
     val modo: ModoRecebimento = ModoRecebimento.UNICO,
     val step: RecebimentoStep = RecebimentoStep.SCAN_NFC,
     val resolvedPosicao: Posicao? = null,
-    val resolvedPrateleira: Prateleira? = null,
-    val resolvedEstante: Estante? = null,
     val resolvedTagUid: String? = null,
     val enderecoFormatado: String = "",
     val selectedItem: Item? = null,
@@ -174,8 +172,6 @@ class RecebimentoViewModel(
                     it.copy(
                         step = RecebimentoStep.FORM,
                         resolvedPosicao = pos,
-                        resolvedPrateleira = prat,
-                        resolvedEstante = est,
                         resolvedTagUid = tag.uid,
                         enderecoFormatado = endereco,
                         unmappedTagErrorUid = null,
@@ -204,8 +200,6 @@ class RecebimentoViewModel(
                     it.copy(
                         step = RecebimentoStep.FORM,
                         resolvedPosicao = posicao,
-                        resolvedPrateleira = prat,
-                        resolvedEstante = est,
                         resolvedTagUid = tag?.uid,
                         enderecoFormatado = endereco,
                         unmappedTagErrorUid = null,

@@ -74,11 +74,6 @@ class ConfigLock {
 
 object ConfigLockProvider {
     private val defaultLock = ConfigLock()
-    private val holder = MutableStateFlow(defaultLock)
 
-    fun getLock(): ConfigLock = holder.value
-
-    fun setLock(lock: ConfigLock) {
-        holder.value = lock
-    }
+    fun getLock(): ConfigLock = defaultLock
 }

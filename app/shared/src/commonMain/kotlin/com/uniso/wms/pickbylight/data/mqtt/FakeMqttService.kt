@@ -227,9 +227,6 @@ class FakeMqttService(
     /** Hook opcional disparado imediatamente após publicar `config/set`, antes da entrega automática. */
     var onPublishConfigSet: (suspend FakeMqttService.(set: ConfigSet, payload: String) -> Unit)? = null
 
-    /** Hook opcional disparado imediatamente após publicar `config/get`, antes da entrega automática. */
-    var onPublishConfigGet: (suspend FakeMqttService.(espId: String, requestId: String) -> Unit)? = null
-
     private val _negotiatedProtocol = MutableStateFlow<MqttProtocol?>(null)
     override val negotiatedProtocol: StateFlow<MqttProtocol?> = _negotiatedProtocol.asStateFlow()
 
@@ -372,8 +369,6 @@ class FakeMqttService(
             ensureV1Subscribed().onFailure { return Result.failure(it) }
             val diagnostics = publishManagement(MqttTopics.espConfigGet(espId), payload)
                 .getOrElse { return Result.failure(it) }
-
-            onPublishConfigGet?.invoke(this, espId, requestId)
 
             val esp = virtualEsps[espId]
             if (esp != null && !esp.restorePending && espId !in silentEspIds && espId !in offlineEspIds) {
