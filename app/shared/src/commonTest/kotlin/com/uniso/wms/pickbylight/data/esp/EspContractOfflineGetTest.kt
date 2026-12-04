@@ -19,13 +19,6 @@ class EspContractOfflineGetTest {
     }
 
     @Test
-    fun offlineWithCapabilitiesOrRequestIdIsInvalidSchema() {
-        val base = """{"schema_version":1,"esp_id":"$esp","boot_id":"ab12cd34","status":"OFFLINE","reason":"LWT""""
-        EspContract.parseStatusOffline("$base,\"capabilities\":{}}", esp).assertInvalid(EspErrorCode.INVALID_SCHEMA)
-        EspContract.parseStatusOffline("$base,\"request_id\":\"$rid\"}", esp).assertInvalid(EspErrorCode.INVALID_SCHEMA)
-    }
-
-    @Test
     fun offlineWithUnknownReasonIsInvalidSchema() {
         val p = """{"schema_version":1,"esp_id":"$esp","boot_id":"ab12cd34","status":"OFFLINE","reason":"OUTRO"}"""
         EspContract.parseStatusOffline(p, esp).assertInvalid(EspErrorCode.INVALID_SCHEMA)

@@ -310,56 +310,6 @@ class SeparacaoViewModel(
     }
 
     /**
-     * Algoritmo de Alocação de Estoque por Posição para Item Individual (Best Fit e Fracionamento).
-     * - Cenário A (Best Fit): Escolhe a posição com o MENOR saldo que ainda seja >= quantidadeDesejada.
-     * - Cenário B (Fracionamento): Se nenhuma posição única atender, divide o pedido a partir do maior saldo.
-     */
-    fun alocarTarefasSeparacao(
-        itemId: String,
-        quantidadeDesejada: Int,
-        estoquesDisponiveis: List<EstoquePosicao>
-    ): List<TarefaSeparacao> {
-        if (quantidadeDesejada <= 0) return emptyList()
-        val estoquesComSaldo = estoquesDisponiveis.filter { it.quantidade > 0 }
-
-        // Cenário A: Posição única com saldo suficiente (Best Fit: menor saldo >= quantidadeDesejada)
-        val posicaoSuficiente = estoquesComSaldo
-            .filter { it.quantidade >= quantidadeDesejada }
-            .minByOrNull { it.quantidade }
-
-        if (posicaoSuficiente != null) {
-            return listOf(
-                TarefaSeparacao(
-                    itemId = itemId,
-                    posicaoId = posicaoSuficiente.posicaoId,
-                    quantidadeAlocada = quantidadeDesejada
-                )
-            )
-        }
-
-        // Cenário B: Fatiar entre múltiplas posições por ordem decrescente de saldo
-        val ordenadasPorSaldo = estoquesComSaldo.sortedByDescending { it.quantidade }
-        val tarefas = mutableListOf<TarefaSeparacao>()
-        var restante = quantidadeDesejada
-
-        for (est in ordenadasPorSaldo) {
-            if (restante <= 0) break
-            val tirar = restante.coerceAtMost(est.quantidade)
-            if (tirar > 0) {
-                tarefas.add(
-                    TarefaSeparacao(
-                        itemId = itemId,
-                        posicaoId = est.posicaoId,
-                        quantidadeAlocada = tirar
-                    )
-                )
-                restante -= tirar
-            }
-        }
-        return tarefas
-    }
-
-    /**
      * Inicia a coleta a partir das tarefas de separação geradas pelo algoritmo de alocação automática.
      */
     fun iniciarColetaComTarefas(

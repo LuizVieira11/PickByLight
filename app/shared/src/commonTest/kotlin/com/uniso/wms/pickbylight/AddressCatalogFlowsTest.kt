@@ -5,7 +5,6 @@ import com.uniso.wms.pickbylight.domain.model.Estante
 import com.uniso.wms.pickbylight.domain.model.Item
 import com.uniso.wms.pickbylight.domain.model.Posicao
 import com.uniso.wms.pickbylight.domain.model.Prateleira
-import com.uniso.wms.pickbylight.domain.model.TagNFC
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -65,42 +64,6 @@ class AddressCatalogFlowsTest {
         val posCadastrada = repository.getPosicaoById(posicao.id)
         assertNotNull(posCadastrada)
         assertEquals("POS_C1_01", posCadastrada.codigo)
-    }
-
-    @Test
-    fun testVinculacaoNfcUnicaEExclusiva() = runTest {
-        // Desvincula tags de POS_A3_02 e POS_A3_03 para testar novo vínculo e unicidade
-        repository.desvincularTag("04:A1:2B:3C:4D:5E:08")
-        repository.desvincularTag("04:A1:2B:3C:4D:5E:09")
-
-        val posId = "POS_A3_02"
-        val tagUid = "04:A1:2B:3C:4D:5E:88"
-
-        val novaTag = TagNFC(
-            uid = tagUid,
-            posicaoId = posId,
-            dataVinculo = 123456789L
-        )
-        val resVincular = repository.vincularTag(novaTag)
-        assertTrue(resVincular.isSuccess)
-
-        // Tentativa de vincular a MESMA tag a outra posição (POS_A3_03) -> Deve falhar
-        val tagDuplicada = TagNFC(
-            uid = tagUid,
-            posicaoId = "POS_A3_03",
-            dataVinculo = 123456790L
-        )
-        val resDuplicada = repository.vincularTag(tagDuplicada)
-        assertTrue(resDuplicada.isFailure, "Não pode permitir duplicar tag em posições diferentes")
-
-        // Tentativa de vincular OUTRA tag à mesma posição (POS_A3_02) -> Deve falhar
-        val outraTag = TagNFC(
-            uid = "04:A1:2B:3C:4D:5E:99",
-            posicaoId = posId,
-            dataVinculo = 123456791L
-        )
-        val resOutraTag = repository.vincularTag(outraTag)
-        assertTrue(resOutraTag.isFailure, "Posição já possui tag vinculada")
     }
 
     @Test

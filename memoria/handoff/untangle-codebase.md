@@ -3,7 +3,7 @@
 **Pedido:** refactor completo (skill `untangle-codebase`) + Comments + Tests. O usuário pediu cautela com os testes: "não quero ter mais bugs".
 **Base (HEAD `66b004f`):** 296 testes/0 falhas (37 classes, XML); Wasm, assembleDebug e firmware compilam.
 **Regras:** sem commit sem permissão; sem checkout/reset/stash; um conserto por vez com as 3 verificações; testes só na última fase, remoção só com prova por mutação e cobertura equivalente nomeada.
-**Fase atual:** lotes 1-3 de testes removidos (288); `testVinculacaoNfcUnicaEExclusiva` FICA (único que pega UID repetido). Falta: lote 4 (Fake de gestão de ESP x Paho, mover asserções antes); 2ª revisão; firmware na bancada; merge só com pedido.
+**Fase atual:** fase Tests concluída (usuário liberou remoção com prova em 2026-12-03). Ficam: testes do Fake (Paho não executa o Fake), cenários de homologação, fracionamento 12un, Transport v3. Falta: 2ª revisão; firmware na bancada; merge só com pedido.
 **Respostas do usuário (2026-12-03):** remover Room e ajustar a spec; commit por passo verde no branch, sem push; firmware ENTRA no refactor (usuário grava e testa na bancada); aprovar a lista de testes antes de remover/reescrever.
 **Firmware (conserto C8, por último antes dos testes):** serialização/parse repetidos, `g_ledOn`, wrappers; comportamento no fio não muda. Compilar a cada passo.
 

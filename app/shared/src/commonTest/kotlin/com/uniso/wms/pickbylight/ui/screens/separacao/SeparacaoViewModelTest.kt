@@ -4,7 +4,6 @@ import com.uniso.wms.pickbylight.data.mqtt.FakeMqttService
 import com.uniso.wms.pickbylight.data.repository.InMemoryWmsRepository
 import com.uniso.wms.pickbylight.domain.model.EstoquePosicao
 import com.uniso.wms.pickbylight.domain.model.Item
-import com.uniso.wms.pickbylight.domain.model.TarefaSeparacao
 import com.uniso.wms.pickbylight.domain.model.TipoMovimentacao
 import com.uniso.wms.pickbylight.util.FeedbackController
 import kotlinx.coroutines.flow.first
@@ -486,27 +485,6 @@ class SeparacaoViewModelTest {
         val passo2 = state.passos[1]
         assertEquals("POS_A1_02", passo2.posicao.id)
         assertEquals(5, passo2.itens[0].quantidadeDesejada)
-    }
-
-    @Test
-    fun testFuncaoAlocarTarefasSeparacaoEstruturaEDados() = runTest {
-        val viewModel = SeparacaoViewModel(repository, mqttService, feedbackController, this)
-
-        val estoques = listOf(
-            EstoquePosicao(id = "2", itemId = "ITEM_X", posicaoId = "POS_A", quantidade = 15),
-            EstoquePosicao(id = "1", itemId = "ITEM_X", posicaoId = "POS_B", quantidade = 10)
-        )
-
-        // Cenário A: 10 unidades -> Posição A tem 15, Posição B tem 10 -> Best Fit seleciona POS_B (menor saldo >= 10)
-        val tarefasA = viewModel.alocarTarefasSeparacao("ITEM_X", 10, estoques)
-        assertEquals(1, tarefasA.size)
-        assertEquals(TarefaSeparacao("ITEM_X", "POS_B", 10), tarefasA[0])
-
-        // Cenário B: 20 unidades -> 15 em POS_A + 5 em POS_B (esvazia maior estoque primeiro)
-        val tarefasB = viewModel.alocarTarefasSeparacao("ITEM_X", 20, estoques)
-        assertEquals(2, tarefasB.size)
-        assertEquals(TarefaSeparacao("ITEM_X", "POS_A", 15), tarefasB[0])
-        assertEquals(TarefaSeparacao("ITEM_X", "POS_B", 5), tarefasB[1])
     }
 
     @Test

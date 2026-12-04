@@ -161,7 +161,8 @@ class WmsRepositoryTest {
         )
         assertTrue(invalidPosResult.isFailure)
 
-        // 2. Vincular tag já em uso deve falhar
+        // 2. Vincular tag já em uso deve falhar, mesmo numa posição livre
+        repository.desvincularTag("04:A1:2B:3C:4D:5E:09")
         val duplicateUidResult = repository.vincularTag(
             TagNFC(
                 uid = "04:A1:2B:3C:4D:5E:01", // já pertence a POS_A1_01
@@ -181,8 +182,7 @@ class WmsRepositoryTest {
         )
         assertTrue(duplicatePosResult.isFailure)
 
-        // 4. Desvincular tag de POS_A3_03 e vincular nova tag válida deve suceder
-        repository.desvincularTag("04:A1:2B:3C:4D:5E:09")
+        // 4. Vincular nova tag válida à posição livre deve suceder
         val validResult = repository.vincularTag(
             TagNFC(
                 uid = "04:A1:2B:3C:4D:5E:99",
