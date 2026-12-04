@@ -1,7 +1,7 @@
 # Pick by Light (WMS)
 
 App **Kotlin Multiplatform + Compose Multiplatform** (pacote `com.uniso.wms.pickbylight`): Android (NFC read-only, Paho MQTT QoS 1, DataStore) e Web/Wasm. Controla estantes com ESP32 + LEDs via MQTT.
-Módulos Gradle: `:app:androidApp`, `:app:shared`, `:app:webApp`, `:core`. Lógica em `app/shared/src/commonMain`.
+Módulos Gradle: `:app:androidApp`, `:app:shared`, `:app:webApp`. Lógica em `app/shared/src/commonMain`.
 Firmware ESP32: `esp32/esp32.ino` (v1, MQTT 3.1.1 via ESP-MQTT, config em RAM restaurada pelo app). Credenciais em `esp32/secrets.h` (ignorado; modelo em `secrets.example.h`). Placa ESP-WROOM-32 na COM5 (CH340); LEDs de bancada em GPIO13/26/27 (CH02/CH11/CH12). Notebook/broker em 192.168.1.6.
 Fonte da verdade: `especificacao/ESPECIFICACAO.md` (contratos legados), `especificacao/MQTT5_E_ESP32.md` (feature de gerenciamento de ESPs) e `DESIGN.md` (sistema visual). Regras de ambiente do Gemini/Antigravity em `GEMINI.md`. Memória do projeto em `memoria/INDICE.md`.
 

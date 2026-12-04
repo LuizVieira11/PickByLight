@@ -3,7 +3,6 @@ package com.uniso.wms.pickbylight
 import androidx.compose.ui.unit.dp
 import com.uniso.wms.pickbylight.ui.responsive.WindowSizeClass
 import com.uniso.wms.pickbylight.ui.responsive.WindowWidthSizeClass
-import com.uniso.wms.pickbylight.ui.state.UiState
 import com.uniso.wms.pickbylight.util.AppBuildConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,18 +38,5 @@ class WindowSizeClassTest {
     fun shouldVerifyDefaultMqttBrokerUrlIsNotEmpty() {
         assertTrue(AppBuildConfig.MQTT_BROKER_URL.isNotBlank())
         assertTrue(AppBuildConfig.MQTT_BROKER_URL.startsWith("tcp://"))
-    }
-
-    @Test
-    fun shouldInstantiateAllUiStates() {
-        val loading: UiState<String> = UiState.Loading("Aguardando ESP32...")
-        val empty: UiState<String> = UiState.Empty("Vazio", "Nenhum item", "Cadastrar")
-        val error: UiState<String> = UiState.Error("Falha de conexão", canRetry = true)
-        val success: UiState<String> = UiState.Success("OK")
-
-        assertTrue(loading is UiState.Loading)
-        assertTrue(empty is UiState.Empty)
-        assertTrue(error is UiState.Error)
-        assertTrue(success is UiState.Success)
     }
 }
