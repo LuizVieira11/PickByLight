@@ -72,7 +72,6 @@ class InMemoryWmsRepository(
         estoquesPosicaoState.value = WmsSeeder.seedEstoquesPosicao()
     }
 
-    // --- Estantes ---
     override fun getEstantes(): Flow<List<Estante>> = estantesState.asStateFlow()
 
     override suspend fun getEstanteById(id: String): Estante? =
@@ -90,7 +89,6 @@ class InMemoryWmsRepository(
         return Result.success(Unit)
     }
 
-    // --- Prateleiras ---
     override fun getPrateleiras(): Flow<List<Prateleira>> = prateleirasState.asStateFlow()
 
     override fun getPrateleirasByEstante(estanteId: String): Flow<List<Prateleira>> =
@@ -114,7 +112,6 @@ class InMemoryWmsRepository(
         return Result.success(Unit)
     }
 
-    // --- Posições ---
     override fun getPosicoes(): Flow<List<Posicao>> = posicoesState.asStateFlow()
 
     override fun getPosicoesByPrateleira(prateleiraId: String): Flow<List<Posicao>> =
@@ -210,7 +207,6 @@ class InMemoryWmsRepository(
         if (filtradas.size == current.size) Result.success(Unit) else commitTagsLocked(filtradas)
     }
 
-    // --- Itens ---
     override fun getItens(): Flow<List<Item>> = itensState.asStateFlow()
 
     override suspend fun getItemById(id: String): Item? =
@@ -342,16 +338,13 @@ class InMemoryWmsRepository(
             return Result.failure(IllegalArgumentException("Saldo insuficiente na posição de origem ($saldoDisponivel disponível, solicitado: $quantidade)"))
         }
 
-        // Subtrair da origem
         val novaQtdOrigem = saldoDisponivel - quantidade
         atualizarEstoquePosicao(itemId, posicaoOrigemId, novaQtdOrigem)
 
-        // Somar no destino
         val estoqueDestino = estoquesPosicaoState.value.find { it.itemId == itemId && it.posicaoId == posicaoDestinoId }
         val novaQtdDestino = (estoqueDestino?.quantidade ?: 0) + quantidade
         atualizarEstoquePosicao(itemId, posicaoDestinoId, novaQtdDestino)
 
-        // Registrar movimentação de transferência
         registrarMovimentacao(
             Movimentacao(
                 tipo = TipoMovimentacao.TRANSFERENCIA,
@@ -364,7 +357,6 @@ class InMemoryWmsRepository(
         return Result.success(Unit)
     }
 
-    // --- Movimentações ---
     override fun getMovimentacoes(): Flow<List<Movimentacao>> = movimentacoesState.asStateFlow()
 
     override suspend fun registrarMovimentacao(movimentacao: Movimentacao): Result<Unit> {
@@ -372,7 +364,6 @@ class InMemoryWmsRepository(
         return Result.success(Unit)
     }
 
-    // --- Reset ---
     override suspend fun resetarDadosDemo(): Result<Unit> = tagsMutex.withLock {
         // Grava antes de mexer na memória: se falhar, tela e disco continuam iguais.
         commitTagsLocked(WmsSeeder.seedTagsNFC()).onSuccess {

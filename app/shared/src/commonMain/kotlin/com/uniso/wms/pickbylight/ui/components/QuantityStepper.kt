@@ -44,7 +44,6 @@ fun QuantityStepper(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Botão Decrescer (-)
         Box(
             modifier = Modifier
                 .size(dimensions.minTouchTarget)
@@ -124,7 +123,6 @@ fun QuantityStepper(
             }
         )
 
-        // Botão Acrescer (+)
         Box(
             modifier = Modifier
                 .size(dimensions.minTouchTarget)

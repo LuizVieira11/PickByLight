@@ -99,7 +99,6 @@ class EnderecosViewModel(
         val vinculadasCount = tagsNfc.size
         val pendentesCount = (totalPosicoes - vinculadasCount).coerceAtLeast(0)
 
-        // Filtro em cascata respeitando a hierarquia
         val estantesUi = estantes.filter { est ->
             query.isBlank() ||
                 est.codigo.contains(query, ignoreCase = true) ||
@@ -255,7 +254,6 @@ class EnderecosViewModel(
             return Result.failure(IllegalArgumentException("Formato de UID inválido. Esperado hexadecimal de 7 bytes (ex: 04:A1:2B:3C:4D:5E:01)"))
         }
 
-        // Verifica se a tag já está cadastrada em outra posição
         var tagExistente = repository.getTagByUid(normalized)
 
         // Releitura da mesma tag na mesma posição conta como sucesso
@@ -284,7 +282,6 @@ class EnderecosViewModel(
             return Result.failure(IllegalStateException("Tag já cadastrada em $enderecoExistente"))
         }
 
-        // Desvincula tag anterior desta posição caso existisse
         val tagAtualDestaPos = repository.getTagByPosicaoId(posicaoId)
         if (tagAtualDestaPos != null && tagAtualDestaPos.uid != normalized) {
             val remocao = repository.desvincularTag(tagAtualDestaPos.uid)

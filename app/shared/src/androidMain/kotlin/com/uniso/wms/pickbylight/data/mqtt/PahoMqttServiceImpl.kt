@@ -256,7 +256,6 @@ class PahoMqttServiceImpl(
                 _connectionState.value = MqttConnectionState.CONNECTED
                 reconnectJob?.cancel()
 
-                // Processar comandos pendentes da fila
                 processPendingQueue()
                 true
             } catch (e: Exception) {

@@ -113,13 +113,11 @@ fun RecebimentoScreen(
 
     var itemDropdownExpanded by remember { mutableStateOf(false) }
 
-    // Diálogos de controle locais da UI
     var showDiscardConfirmDialog by remember { mutableStateOf(false) }
     var showNfcSimulator by remember { mutableStateOf(false) }
     var showManualAddressDialog by remember { mutableStateOf(false) }
     var showNovoItemDialog by remember { mutableStateOf(false) }
 
-    // Resolução de endereço completo para listagem manual e formulário
     fun formatEndereco(pos: Posicao?): String =
         pos?.let { formatarEndereco(it.id, posicoes, prateleiras, estantes) } ?: "Endereço não identificado"
 
@@ -740,7 +738,6 @@ fun RecebimentoScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Lista de Itens Adicionados ao Recebimento Múltiplo
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1294,7 +1291,6 @@ fun RecebimentoScreen(
         )
     }
 
-    // Diálogo de Simulação NFC
     if (showNfcSimulator) {
         NfcSimulatorDialog(
             tagsDisponiveis = tagsNFC,

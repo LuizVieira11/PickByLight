@@ -125,7 +125,6 @@ fun CatalogoScreen(
     val estantes by repository.getEstantes().collectAsState(initial = emptyList())
     val tagsNFC by repository.getTagsNFC().collectAsState(initial = emptyList())
 
-    // Modais
     var itemEmEdicao by remember { mutableStateOf<Item?>(null) }
     var showModalNovoItem by remember { mutableStateOf(false) }
     var itemParaMover by remember { mutableStateOf<ItemCardUi?>(null) }
@@ -217,7 +216,6 @@ fun CatalogoScreen(
                             .fillMaxSize()
                             .padding(horizontal = dimensions.screenHorizontalPadding, vertical = dimensions.paddingMedium)
                     ) {
-                        // Cabeçalho da Tela
                         ScreenHeader(
                             title = "Catálogo",
                             actionLabel = "Voltar",
@@ -292,7 +290,6 @@ fun CatalogoScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        // Lista Reativa de Cards dos Itens
                         if (state.itens.isEmpty()) {
                             EmptyState(
                                 title = "Nenhum item encontrado",
@@ -333,7 +330,6 @@ fun CatalogoScreen(
                 }
             }
 
-            // Modal de Tag NFC não cadastrada
             if (unmappedTagErrorUid != null) {
                 val uid = unmappedTagErrorUid ?: ""
 
@@ -707,7 +703,6 @@ fun CatalogoScreen(
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        // Seleção da Posição de Destino
                         Text("Posição de destino", style = MaterialTheme.typography.labelLarge)
 
                         ExposedDropdownMenuBox(
@@ -762,7 +757,6 @@ fun CatalogoScreen(
 
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        // Quantidade a Mover
                         val saldoOrigem = posOrigemSelecionada?.quantidade ?: 1
                         Text("Quantidade a mover", style = MaterialTheme.typography.labelLarge)
 

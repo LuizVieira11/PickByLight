@@ -142,7 +142,6 @@ class SeparacaoViewModel(
         val prateleiraMap = prateleiras.associateBy { it.id }
         val estanteMap = estantes.associateBy { it.id }
 
-        // Comparador de endereço físico: Estante -> Prateleira -> Posição
         val addressComparator = Comparator<String> { posId1, posId2 ->
             val p1 = posicaoMap[posId1]
             val p2 = posicaoMap[posId2]
@@ -305,7 +304,6 @@ class SeparacaoViewModel(
             }
         }
 
-        // 4. Resultado ordenado por código de endereço (Estante -> Prateleira -> Posição)
         return tarefasGeradas.sortedWith { t1, t2 ->
             addressComparator.compare(t1.posicaoId, t2.posicaoId)
         }
@@ -402,7 +400,6 @@ class SeparacaoViewModel(
             return
         }
 
-        // Mapeia os dados completos de localização de cada tarefa
         val tarefasComLocalizacao = tarefasValidas.mapNotNull { tarefa ->
             val item = itensDisponiveis.find { it.id == tarefa.itemId } ?: return@mapNotNull null
             val pos = posicoes.find { it.id == tarefa.posicaoId } ?: return@mapNotNull null
@@ -682,12 +679,10 @@ class SeparacaoViewModel(
                 if (temSaldoSuficiente) {
                     operatorTimerJob?.cancel()
 
-                    // Apaga o LED da posição originalmente sugerida caso tenha mudado de endereço
                     if (posLida.id != passo.posicao.id) {
                         apagarLeds(passo)
                     }
 
-                    // Atualiza o passo atual para apontar para a posição efetivamente bipada pelo operador
                     val passoAtualizado = passo.copy(
                         posicao = posLida,
                         prateleira = pratLida,
@@ -771,7 +766,6 @@ class SeparacaoViewModel(
                     )
                 )
 
-                // Verifica se este item ainda tem paradas futuras na rota
                 val passosRestantes = _uiState.value.passos.drop(_uiState.value.passoAtualIndex + 1)
                 val temMaisPassosDesteItem = passosRestantes.any { p -> p.itens.any { it.item.id == itemParaColeta.item.id } }
                 if (!temMaisPassosDesteItem) {
@@ -781,7 +775,6 @@ class SeparacaoViewModel(
                 itensFinalizados.add(itemParaColeta.copy(quantidadeConfirmada = qtdConfirmada))
             }
 
-            // Apaga o LED da posição física
             apagarLeds(passo)
 
             feedbackController.triggerFeedback(FeedbackScenario.SUCCESS_BEEP_VIBRATE)
@@ -790,7 +783,6 @@ class SeparacaoViewModel(
             val proximoIndex = _uiState.value.passoAtualIndex + 1
 
             if (proximoIndex < _uiState.value.passos.size) {
-                // Próxima parada na rota
                 _uiState.update {
                     it.copy(
                         etapa = EtapaSeparacao.VALIDACAO_NFC,

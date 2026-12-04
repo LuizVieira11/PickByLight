@@ -181,7 +181,6 @@ fun EnderecosScreen(
                 .fillMaxSize()
                 .padding(horizontal = dimensions.screenHorizontalPadding, vertical = dimensions.paddingMedium)
         ) {
-            // Cabeçalho da Tela
             ScreenHeader(
                 title = "Endereços",
                 actionLabel = "Voltar",
@@ -1134,9 +1133,7 @@ fun EnderecosScreen(
         )
     }
 
-    // Diálogo de Simulação NFC integrado para testes no emulador e Web
     if (showNfcSimulatorForBinding) {
-        // Sem onTagSelected: o próprio simulador já emite em NfcManager e o collector processa
         NfcSimulatorDialog(
             tagsDisponiveis = allTags,
             posicoes = allPosicoes,

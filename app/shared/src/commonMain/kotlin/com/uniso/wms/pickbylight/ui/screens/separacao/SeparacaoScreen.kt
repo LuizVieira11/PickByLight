@@ -120,7 +120,6 @@ fun SeparacaoScreen(
     var searchQuery by remember { mutableStateOf("") }
     val selectedQuantities = remember { mutableStateMapOf<String, Int>() }
 
-    // Diálogos de controle locais
     var showCancelPickingConfirmDialog by remember { mutableStateOf(false) }
     var showNfcSimulator by remember { mutableStateOf(false) }
 
@@ -1116,7 +1115,6 @@ fun SeparacaoScreen(
         )
     }
 
-    // Simulador NFC (para testes no emulador e Web)
     if (showNfcSimulator) {
         NfcSimulatorDialog(
             tagsDisponiveis = tagsNFC,

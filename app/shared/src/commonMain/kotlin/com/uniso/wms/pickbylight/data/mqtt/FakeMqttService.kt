@@ -43,14 +43,12 @@ class FakeMqttService(
     private val _pendingCommandsCount = MutableStateFlow(0)
     override val pendingCommandsCount: StateFlow<Int> = _pendingCommandsCount.asStateFlow()
 
-    // Configurações de simulação
     var simulateAckTimeout: Boolean = false
     var simulateAckError: Boolean = false
     var pingLatencyMs: Long = 25L
     var activeBrokerUrl: String = AppBuildConfig.MQTT_BROKER_URL
         private set
 
-    // Histórico de comandos enviados em JSON
     private val _sentCommands = mutableListOf<String>()
     val sentCommands: List<String> get() = _sentCommands.toList()
 
