@@ -68,7 +68,6 @@ data class EstoquePosicaoDetalhe(
     val posicaoCodigo: String,
     val prateleiraCodigo: String,
     val estanteCodigo: String,
-    val estanteNome: String,
     val enderecoFormatado: String,
     val quantidade: Int
 )
@@ -103,7 +102,6 @@ fun formatarDetalheEstoque(
     val posCod = pos?.codigo ?: estoque.posicaoId
     val pratCod = prat?.codigo ?: "?"
     val estCod = est?.codigo ?: "?"
-    val estNome = est?.nome ?: ""
     val enderecoFormatado = formatarEndereco(est, prat, posCod)
     return EstoquePosicaoDetalhe(
         id = estoque.id,
@@ -112,7 +110,6 @@ fun formatarDetalheEstoque(
         posicaoCodigo = posCod,
         prateleiraCodigo = pratCod,
         estanteCodigo = estCod,
-        estanteNome = estNome,
         enderecoFormatado = enderecoFormatado,
         quantidade = estoque.quantidade
     )
