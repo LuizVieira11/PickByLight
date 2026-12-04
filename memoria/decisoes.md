@@ -20,3 +20,4 @@ Papel do Claude (supervisor), dono do `tools/` e limites de git/Gradle: ver `CLA
 - 2026-12-03: auto-conexão MQTT uma vez por processo (`MqttAutoConexao`), não por recriação de Activity; sem configChanges. **Por quê:** girar a tela derrubava e refazia a conexão.
 - 2026-12-03: (decisão tomada na implementação, a confirmar com o usuário) tag cuja posição não existe mais é liberada ao vincular o mesmo UID. **Por quê:** posições criadas pelo usuário somem no restart e o UID ficaria preso, sem tela para desfazer.
 - 2026-12-03: ícone do app = estante 3x3 vetorial com uma posição em `LedAmber` sobre `BrandWine` (exceção registrada no `DESIGN.md`); não usar PNG gerado por IA. **Por quê:** representa o pick-by-light e o vetor mantém medidas e área segura.
+- 2026-12-03: manter `HomologacaoCenariosTest` mesmo onde repete testes de ViewModel. **Por quê:** é o rastreio direto dos cenários da especificação (recomendação aceita pelo usuário).
