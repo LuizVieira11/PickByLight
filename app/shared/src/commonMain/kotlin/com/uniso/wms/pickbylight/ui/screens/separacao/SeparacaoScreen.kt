@@ -1121,10 +1121,7 @@ fun SeparacaoScreen(
         NfcSimulatorDialog(
             tagsDisponiveis = tagsNFC,
             posicoes = posicoes,
-            onDismiss = { showNfcSimulator = false },
-            onTagSelected = { uid ->
-                NfcManager.onTagScanned(uid)
-            }
+            onDismiss = { showNfcSimulator = false }
         )
     }
 }

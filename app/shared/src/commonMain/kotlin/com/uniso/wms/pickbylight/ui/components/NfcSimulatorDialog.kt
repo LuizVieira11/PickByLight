@@ -38,12 +38,12 @@ import com.uniso.wms.pickbylight.ui.theme.InkMuted
 import com.uniso.wms.pickbylight.ui.theme.LocalWmsDimensions
 import com.uniso.wms.pickbylight.ui.theme.OkTeal
 
+/** Emite a leitura em [NfcManager], como o hardware: quem está na tela coleta de lá. */
 @Composable
 fun NfcSimulatorDialog(
     tagsDisponiveis: List<TagNFC>,
     posicoes: List<Posicao>,
-    onDismiss: () -> Unit,
-    onTagSelected: ((String) -> Unit)? = null
+    onDismiss: () -> Unit
 ) {
     val dimensions = LocalWmsDimensions.current
     var customUid by remember { mutableStateOf("") }
@@ -77,7 +77,6 @@ fun NfcSimulatorDialog(
                         .clickable {
                             val uid = "04:FF:EE:DD:CC:BB:AA"
                             NfcManager.onTagScanned(uid)
-                            onTagSelected?.invoke(uid)
                             onDismiss()
                         },
                     color = MaterialTheme.colorScheme.surface,
@@ -149,7 +148,6 @@ fun NfcSimulatorDialog(
                                     .defaultMinSize(minHeight = dimensions.minTouchTarget)
                                     .clickable {
                                         NfcManager.onTagScanned(tag.uid)
-                                        onTagSelected?.invoke(tag.uid)
                                         onDismiss()
                                     }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -211,7 +209,6 @@ fun NfcSimulatorDialog(
                     onClick = {
                         val uid = customUid.trim().uppercase()
                         NfcManager.onTagScanned(uid)
-                        onTagSelected?.invoke(uid)
                         onDismiss()
                     },
                     modifier = Modifier.defaultMinSize(minHeight = dimensions.minTouchTarget),

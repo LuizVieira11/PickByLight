@@ -917,20 +917,7 @@ fun CatalogoScreen(
             NfcSimulatorDialog(
                 tagsDisponiveis = tagsNFC,
                 posicoes = posicoes,
-                onDismiss = { showNfcSimulatorForTransfer = false },
-                onTagSelected = { uid ->
-                    coroutineScope.launch {
-                        val pos = viewModel.buscarPosicaoPorTagUid(uid)
-                        showNfcSimulatorForTransfer = false
-                        if (pos != null) {
-                            posDestinoSelecionada = pos
-                            feedbackController.triggerFeedback(FeedbackScenario.SUCCESS_BEEP_VIBRATE)
-                        } else {
-                            feedbackController.triggerFeedback(FeedbackScenario.ERROR_CRITICAL_LONG_VIBRATE)
-                            unmappedTagErrorUid = uid
-                        }
-                    }
-                }
+                onDismiss = { showNfcSimulatorForTransfer = false }
             )
         }
     }

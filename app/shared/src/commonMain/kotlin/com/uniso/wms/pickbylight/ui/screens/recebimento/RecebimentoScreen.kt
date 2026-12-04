@@ -1365,10 +1365,7 @@ fun RecebimentoScreen(
         NfcSimulatorDialog(
             tagsDisponiveis = tagsNFC,
             posicoes = posicoes,
-            onDismiss = { showNfcSimulator = false },
-            onTagSelected = { uid ->
-                viewModel.processarLeituraNfc(uid)
-            }
+            onDismiss = { showNfcSimulator = false }
         )
     }
 }
