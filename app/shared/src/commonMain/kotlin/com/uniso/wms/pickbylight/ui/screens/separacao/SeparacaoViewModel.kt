@@ -586,6 +586,18 @@ class SeparacaoViewModel(
         }
     }
 
+    private suspend fun apagarLeds(passo: PassoColeta) {
+        mqttService.apagarLed(
+            estanteLedId = passo.estante.ledId,
+            prateleiraLedId = passo.prateleira.ledIdPonta,
+            posicaoLedId = passo.posicao.ledId
+        )
+    }
+
+    private suspend fun liberarItens(passos: List<PassoColeta>) {
+        passos.forEach { passo -> passo.itens.forEach { repository.setEmSeparacao(it.item.id, false) } }
+    }
+
     private fun cancelarColetaPorTimeout() {
         operatorTimerJob?.cancel()
         ackTimeoutJob?.cancel()
@@ -595,18 +607,10 @@ class SeparacaoViewModel(
         scope.launch {
             try {
                 if (passo != null) {
-                    mqttService.apagarLed(
-                        estanteLedId = passo.estante.ledId,
-                        prateleiraLedId = passo.prateleira.ledIdPonta,
-                        posicaoLedId = passo.posicao.ledId
-                    )
+                    apagarLeds(passo)
                 }
 
-                passosParaLiberar.forEach { p ->
-                    p.itens.forEach { item ->
-                        repository.setEmSeparacao(item.item.id, false)
-                    }
-                }
+                liberarItens(passosParaLiberar)
 
                 _uiState.update {
                     SeparacaoUiState(
@@ -680,11 +684,7 @@ class SeparacaoViewModel(
 
                     // Apaga o LED da posição originalmente sugerida caso tenha mudado de endereço
                     if (posLida.id != passo.posicao.id) {
-                        mqttService.apagarLed(
-                            estanteLedId = passo.estante.ledId,
-                            prateleiraLedId = passo.prateleira.ledIdPonta,
-                            posicaoLedId = passo.posicao.ledId
-                        )
+                        apagarLeds(passo)
                     }
 
                     // Atualiza o passo atual para apontar para a posição efetivamente bipada pelo operador
@@ -782,11 +782,7 @@ class SeparacaoViewModel(
             }
 
             // Apaga o LED da posição física
-            mqttService.apagarLed(
-                estanteLedId = passo.estante.ledId,
-                prateleiraLedId = passo.prateleira.ledIdPonta,
-                posicaoLedId = passo.posicao.ledId
-            )
+            apagarLeds(passo)
 
             feedbackController.triggerFeedback(FeedbackScenario.SUCCESS_BEEP_VIBRATE)
 
@@ -834,18 +830,10 @@ class SeparacaoViewModel(
         scope.launch {
             try {
                 if (passo != null) {
-                    mqttService.apagarLed(
-                        estanteLedId = passo.estante.ledId,
-                        prateleiraLedId = passo.prateleira.ledIdPonta,
-                        posicaoLedId = passo.posicao.ledId
-                    )
+                    apagarLeds(passo)
                 }
 
-                _uiState.value.passos.forEach { p ->
-                    p.itens.forEach { item ->
-                        repository.setEmSeparacao(item.item.id, false)
-                    }
-                }
+                liberarItens(_uiState.value.passos)
 
                 _uiState.update { SeparacaoUiState() }
             } finally {

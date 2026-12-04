@@ -1,5 +1,6 @@
 package com.uniso.wms.pickbylight.ui.screens.recebimento
 
+import com.uniso.wms.pickbylight.domain.model.formatarEndereco
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -117,14 +118,8 @@ fun RecebimentoScreen(
     var showNovoItemDialog by remember { mutableStateOf(false) }
 
     // Resolução de endereço completo para listagem manual e formulário
-    fun formatEndereco(pos: Posicao?): String {
-        if (pos == null) return "Endereço não identificado"
-        val prat = prateleiras.find { it.id == pos.prateleiraId }
-        val est = estantes.find { it.id == prat?.estanteId }
-        val estanteStr = est?.codigo?.takeIf { it.isNotBlank() } ?: est?.nome ?: "Estante"
-        val pratStr = prat?.codigo?.takeIf { it.isNotBlank() } ?: "Prat"
-        return "$estanteStr · $pratStr · ${pos.codigo}"
-    }
+    fun formatEndereco(pos: Posicao?): String =
+        pos?.let { formatarEndereco(it.id, posicoes, prateleiras, estantes) } ?: "Endereço não identificado"
 
     // Exibe Snackbar de confirmação (Seção 3.4.4)
     LaunchedEffect(uiState.snackbarMessage) {

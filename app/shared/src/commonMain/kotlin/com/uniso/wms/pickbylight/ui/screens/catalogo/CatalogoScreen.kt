@@ -1,5 +1,6 @@
 package com.uniso.wms.pickbylight.ui.screens.catalogo
 
+import com.uniso.wms.pickbylight.domain.model.formatarEndereco
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -130,12 +131,7 @@ fun CatalogoScreen(
 
     fun formatEndereco(posId: String?): String {
         if (posId == null) return "Sem endereço"
-        val pos = posicoes.find { it.id == posId } ?: return "Posição desconhecida"
-        val prat = prateleiras.find { it.id == pos.prateleiraId }
-        val est = estantes.find { it.id == prat?.estanteId }
-        val estanteStr = est?.codigo?.takeIf { it.isNotBlank() } ?: est?.nome ?: "Est"
-        val pratStr = prat?.codigo?.takeIf { it.isNotBlank() } ?: "Prat"
-        return "$estanteStr · $pratStr · ${pos.codigo}"
+        return formatarEndereco(posId, posicoes, prateleiras, estantes) ?: "Posição desconhecida"
     }
 
     PlatformBackHandler {

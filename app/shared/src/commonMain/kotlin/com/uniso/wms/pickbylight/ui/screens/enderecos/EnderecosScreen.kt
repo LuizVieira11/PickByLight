@@ -947,7 +947,7 @@ fun EnderecosScreen(
                             onClick = {
                                 if (ledIdPosicao.isNotBlank()) {
                                     coroutineScope.launch {
-                                        viewModel.testarLed("EST_A", prateleiraSelecionada.ledIdPonta, ledIdPosicao)
+                                        viewModel.testarLedDaPrateleira(prateleiraSelecionada, ledIdPosicao)
                                     }
                                 }
                             },

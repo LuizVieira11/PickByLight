@@ -1,5 +1,6 @@
 package com.uniso.wms.pickbylight.ui.screens.dashboard
 
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -377,10 +378,17 @@ fun DashboardScreen(
                     label = "Testar LED",
                     onClick = {
                         coroutineScope.launch {
+                            val posicao = repository.getPosicoes().first().firstOrNull()
+                            val prateleira = posicao?.let { repository.getPrateleiraById(it.prateleiraId) }
+                            val estante = prateleira?.let { repository.getEstanteById(it.estanteId) }
+                            if (posicao == null || prateleira == null || estante == null) {
+                                feedbackController.triggerFeedback(FeedbackScenario.WARNING_DOUBLE_BEEP_VIBRATE)
+                                return@launch
+                            }
                             val result = mqttService.testarLed(
-                                estanteLedId = "EST_A_LED1",
-                                prateleiraLedId = "PRAT_A1_LED1",
-                                posicaoLedId = "POS_A1_01",
+                                estanteLedId = estante.ledId,
+                                prateleiraLedId = prateleira.ledIdPonta,
+                                posicaoLedId = posicao.ledId,
                                 cor = "AZUL",
                                 duracaoMs = 3000
                             )

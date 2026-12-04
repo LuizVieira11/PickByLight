@@ -1,5 +1,6 @@
 package com.uniso.wms.pickbylight.ui.screens.enderecos
 
+import com.uniso.wms.pickbylight.domain.model.formatarEndereco
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uniso.wms.pickbylight.data.mqtt.MqttService
@@ -278,7 +279,7 @@ class EnderecosViewModel(
             val pratExistente = posExistente?.let { repository.getPrateleiraById(it.prateleiraId) }
             val estExistente = pratExistente?.let { repository.getEstanteById(it.estanteId) }
 
-            val enderecoExistente = "${estExistente?.nome ?: estExistente?.codigo ?: "Estante"} · ${pratExistente?.codigo ?: "Prateleira"} · ${posExistente?.codigo ?: tagExistente.posicaoId}"
+            val enderecoExistente = formatarEndereco(estExistente, pratExistente, posExistente?.codigo ?: tagExistente.posicaoId)
             feedbackController.triggerFeedback(FeedbackScenario.ERROR_CRITICAL_LONG_VIBRATE)
             return Result.failure(IllegalStateException("Tag já cadastrada em $enderecoExistente"))
         }
@@ -313,6 +314,13 @@ class EnderecosViewModel(
             feedbackController.triggerFeedback(FeedbackScenario.SUCCESS_BEEP_VIBRATE)
         }
         return res
+    }
+
+    /** Testa o LED de uma posição ainda em cadastro, acendendo a estante dona da prateleira. */
+    suspend fun testarLedDaPrateleira(prateleira: Prateleira, posicaoLedId: String): Result<Unit> {
+        val estante = repository.getEstanteById(prateleira.estanteId)
+            ?: return Result.failure(IllegalStateException("Estante da prateleira não encontrada."))
+        return testarLed(estante.ledId, prateleira.ledIdPonta, posicaoLedId)
     }
 
     suspend fun testarLed(estanteLedId: String, prateleiraLedId: String?, posicaoLedId: String?): Result<Unit> {

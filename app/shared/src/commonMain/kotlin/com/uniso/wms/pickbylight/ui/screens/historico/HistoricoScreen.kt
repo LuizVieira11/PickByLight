@@ -1,5 +1,6 @@
 package com.uniso.wms.pickbylight.ui.screens.historico
 
+import com.uniso.wms.pickbylight.domain.model.formatarEndereco
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -175,14 +176,8 @@ fun HistoricoScreen(
         onNavigateBack()
     }
 
-    fun formatEndereco(posId: String): String {
-        val pos = posicoes.find { it.id == posId } ?: return "Endereço: $posId"
-        val prat = prateleiras.find { it.id == pos.prateleiraId }
-        val est = estantes.find { it.id == prat?.estanteId }
-        val estanteStr = est?.codigo?.takeIf { it.isNotBlank() } ?: est?.nome ?: "Est"
-        val pratStr = prat?.codigo?.takeIf { it.isNotBlank() } ?: "Prat"
-        return "$estanteStr · $pratStr · ${pos.codigo}"
-    }
+    fun formatEndereco(posId: String): String =
+        formatarEndereco(posId, posicoes, prateleiras, estantes) ?: "Endereço: $posId"
 
     val agoraMs = currentTimeMillis()
     val listaFiltrada = movimentacoes.filter { mov ->

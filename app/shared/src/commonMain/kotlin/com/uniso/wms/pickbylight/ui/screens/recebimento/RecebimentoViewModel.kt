@@ -1,5 +1,6 @@
 package com.uniso.wms.pickbylight.ui.screens.recebimento
 
+import com.uniso.wms.pickbylight.domain.model.formatarEndereco
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uniso.wms.pickbylight.domain.model.Estante
@@ -112,9 +113,7 @@ class RecebimentoViewModel(
 
     private fun buildEnderecoFormatado(est: Estante?, prat: Prateleira?, pos: Posicao?): String {
         if (pos == null) return "Endereço não identificado"
-        val estanteStr = est?.nome?.takeIf { it.isNotBlank() } ?: est?.codigo ?: "Estante"
-        val pratStr = prat?.codigo?.takeIf { it.isNotBlank() } ?: "Prat"
-        return "$estanteStr · $pratStr · ${pos.codigo}"
+        return formatarEndereco(est, prat, pos.codigo)
     }
 
     /**
