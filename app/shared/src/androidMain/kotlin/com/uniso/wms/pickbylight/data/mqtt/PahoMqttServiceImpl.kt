@@ -327,7 +327,7 @@ class PahoMqttServiceImpl(
             // Inscrever no tópico de ACK e no filtro de config/restore com QoS 1 e No Local (seções 4.2, 6.11 e 9.1)
             val subResult = created.subscribe(
                 listOf(MqttSubscription(MqttTopics.ACK, qos = 1, noLocal = true)),
-                timeoutMs = 3000L
+                timeoutMs = SUBSCRIBE_TIMEOUT_MS
             ).getOrThrow()
             val failedSub = subResult.reasonCodesByFilter.filterValues { it >= 0x80 }
             if (failedSub.isNotEmpty()) {
@@ -336,7 +336,7 @@ class PahoMqttServiceImpl(
 
             val restoreSub = created.subscribe(
                 listOf(MqttSubscription(MqttTopics.V1_ESP_CONFIG_RESTORE_FILTER, qos = 1, noLocal = true)),
-                timeoutMs = 3000L
+                timeoutMs = SUBSCRIBE_TIMEOUT_MS
             )
             val restoreFailed = restoreSub.getOrNull()?.reasonCodesByFilter?.filterValues { it >= 0x80 }
             if (restoreSub.isFailure || restoreFailed == null || restoreFailed.isNotEmpty()) {
@@ -345,7 +345,7 @@ class PahoMqttServiceImpl(
 
             synchronized(registryLock) { espRegistry.demoteOnlineDevicesToStale() }
             if (v1SubscriptionsRequested) {
-                val v1Sub = created.subscribe(v1Subscriptions, timeoutMs = 3000L)
+                val v1Sub = created.subscribe(v1Subscriptions, timeoutMs = SUBSCRIBE_TIMEOUT_MS)
                 val v1Failed = v1Sub.getOrNull()?.reasonCodesByFilter?.filterValues { it >= 0x80 }
                 if (v1Sub.isSuccess && v1Failed != null && v1Failed.isEmpty()) {
                     isV1Subscribed = true
@@ -369,7 +369,7 @@ class PahoMqttServiceImpl(
                     payloadFormatUtf8 = true,
                     contentType = JSON_CONTENT_TYPE
                 ),
-                timeoutMs = 3000L
+                timeoutMs = SUBSCRIBE_TIMEOUT_MS
             ).getOrThrow()
 
             return created to connectResult
@@ -556,7 +556,7 @@ class PahoMqttServiceImpl(
             qos = 1,
             retained = false,
             properties = properties,
-            timeoutMs = 5000L
+            timeoutMs = EspManagementTimings.ACK_TIMEOUT_MS
         )
         if (publishResult.isFailure) {
             enqueuePendingCommand(topico, payloadString, properties)
@@ -568,11 +568,11 @@ class PahoMqttServiceImpl(
         val rc = publishResult.getOrNull()?.reasonCode
         when {
             rc == null || rc == 0x00 -> Result.success(Unit)
-            rc == REASON_NO_MATCHING_SUBSCRIBERS -> {
+            rc == MQTT_REASON_NO_MATCHING_SUBSCRIBERS -> {
                 println("[MQTT] Diagnóstico PUBACK 0x10 (No matching subscribers) em $topico")
                 Result.success(Unit)
             }
-            rc == REASON_NOT_AUTHORIZED || rc == REASON_PACKET_TOO_LARGE -> {
+            rc == MQTT_REASON_NOT_AUTHORIZED || rc == MQTT_REASON_PACKET_TOO_LARGE -> {
                 // Reenviar 0x87/0x95 não resolve: falha sem enfileirar.
                 Result.failure(IllegalStateException("Publicação recusada pelo broker (reasonCode=0x${rc.toString(16)})"))
             }
@@ -651,7 +651,7 @@ class PahoMqttServiceImpl(
         }
 
         // Timeout de ACK de 5 segundos (Seção 5.2)
-        val ack = withTimeoutOrNull(5000) {
+        val ack = withTimeoutOrNull(EspManagementTimings.ACK_TIMEOUT_MS) {
             ackDeferred.await()
         }
         pendingAcks.remove(posicaoLedId)
@@ -697,7 +697,7 @@ class PahoMqttServiceImpl(
         )
         val payloadString = json.encodeToString(payload)
 
-        val key = posicaoLedId ?: "TESTE_LED"
+        val key = posicaoLedId ?: KEY_TESTE_LED_NO_POS
         val ackDeferred = CompletableDeferred<MqttAck>()
         pendingAcks[key] = ackDeferred
 
@@ -712,7 +712,7 @@ class PahoMqttServiceImpl(
             return@withContext publishResult
         }
 
-        withTimeoutOrNull(5000) {
+        withTimeoutOrNull(EspManagementTimings.ACK_TIMEOUT_MS) {
             ackDeferred.await()
         }
         pendingAcks.remove(key)
@@ -726,7 +726,7 @@ class PahoMqttServiceImpl(
         val payloadString = json.encodeToString(payload)
 
         val ackDeferred = CompletableDeferred<MqttAck>()
-        pendingAcks["PING"] = ackDeferred
+        pendingAcks[KEY_PING] = ackDeferred
 
         val publishResult = publishWithQos1(
             topico = MqttTopics.COMANDO,
@@ -734,14 +734,14 @@ class PahoMqttServiceImpl(
             properties = jsonProperties(messageExpirySeconds = 5L)
         )
         if (publishResult.isFailure) {
-            pendingAcks.remove("PING")
+            pendingAcks.remove(KEY_PING)
             return@withContext Result.failure(publishResult.exceptionOrNull() ?: IllegalStateException("Erro ao enviar PING"))
         }
 
-        val ack = withTimeoutOrNull(5000) {
+        val ack = withTimeoutOrNull(EspManagementTimings.ACK_TIMEOUT_MS) {
             ackDeferred.await()
         }
-        pendingAcks.remove("PING")
+        pendingAcks.remove(KEY_PING)
 
         if (ack != null) {
             val latency = (currentTimeMillis() - startTime).coerceAtLeast(1L)
@@ -920,7 +920,7 @@ class PahoMqttServiceImpl(
             qos = 1,
             retained = true,
             properties = null,
-            timeoutMs = 5000L
+            timeoutMs = EspManagementTimings.ACK_TIMEOUT_MS
         )
         if (publishResult.isFailure) {
             return Result.failure(
@@ -929,11 +929,11 @@ class PahoMqttServiceImpl(
         }
         val rc = publishResult.getOrNull()?.reasonCode
         return when {
-            rc == null || rc == 0x00 || rc == REASON_NO_MATCHING_SUBSCRIBERS -> Result.success(Unit)
-            rc == REASON_NOT_AUTHORIZED -> Result.failure(
+            rc == null || rc == 0x00 || rc == MQTT_REASON_NO_MATCHING_SUBSCRIBERS -> Result.success(Unit)
+            rc == MQTT_REASON_NOT_AUTHORIZED -> Result.failure(
                 IllegalStateException("Limpeza recusada pelo broker: Not authorized (0x87) em $topic")
             )
-            rc == REASON_PACKET_TOO_LARGE -> Result.failure(
+            rc == MQTT_REASON_PACKET_TOO_LARGE -> Result.failure(
                 IllegalStateException("Limpeza recusada pelo broker: Packet too large (0x95) em $topic")
             )
             rc >= 0x80 -> Result.failure(
@@ -949,7 +949,7 @@ class PahoMqttServiceImpl(
             return@withLock Result.failure(IllegalStateException("Broker MQTT desconectado"))
         }
         if (isV1Subscribed) return@withLock Result.success(Unit)
-        val subResult = currentTransport.subscribe(v1Subscriptions, timeoutMs = 3000L)
+        val subResult = currentTransport.subscribe(v1Subscriptions, timeoutMs = SUBSCRIBE_TIMEOUT_MS)
             .getOrElse { return@withLock Result.failure(it) }
         val failed = subResult.reasonCodesByFilter.filterValues { it >= 0x80 }
         if (failed.isNotEmpty()) {
@@ -975,7 +975,7 @@ class PahoMqttServiceImpl(
             qos = 1,
             retained = false,
             properties = properties,
-            timeoutMs = 5000L
+            timeoutMs = EspManagementTimings.ACK_TIMEOUT_MS
         )
         if (publishResult.isFailure) {
             return Result.failure(
@@ -985,17 +985,17 @@ class PahoMqttServiceImpl(
         val rc = publishResult.getOrNull()?.reasonCode
         return when {
             rc == null || rc == 0x00 -> Result.success(emptyList())
-            rc == REASON_NO_MATCHING_SUBSCRIBERS -> {
+            rc == MQTT_REASON_NO_MATCHING_SUBSCRIBERS -> {
                 if (_capabilities.value.reasonCodes) {
                     Result.success(listOf(MqttDiagnostic(rc, "No matching subscribers (0x10)", topic)))
                 } else {
                     Result.success(emptyList())
                 }
             }
-            rc == REASON_NOT_AUTHORIZED -> Result.failure(
+            rc == MQTT_REASON_NOT_AUTHORIZED -> Result.failure(
                 IllegalStateException("Publicação recusada pelo broker: Not authorized (0x87) em $topic")
             )
-            rc == REASON_PACKET_TOO_LARGE -> Result.failure(
+            rc == MQTT_REASON_PACKET_TOO_LARGE -> Result.failure(
                 IllegalStateException("Publicação recusada pelo broker: Packet too large (0x95) em $topic")
             )
             rc >= 0x80 -> Result.failure(
@@ -1003,15 +1003,6 @@ class PahoMqttServiceImpl(
             )
             else -> Result.success(emptyList())
         }
-    }
-
-    private fun requireEspId(espId: String): Result<Unit> =
-        if (EspContract.ESP_ID_REGEX.matches(espId)) Result.success(Unit)
-        else Result.failure(IllegalArgumentException("esp_id inválido: $espId"))
-
-    private fun ContractResult<String>.toResult(): Result<String> = when (this) {
-        is ContractResult.Valid -> Result.success(value)
-        is ContractResult.Invalid -> Result.failure(IllegalArgumentException("$code: $detail"))
     }
 
     override fun disconnect() {
@@ -1042,11 +1033,9 @@ class PahoMqttServiceImpl(
 
     companion object {
         private const val JSON_CONTENT_TYPE = "application/json"
+        private const val SUBSCRIBE_TIMEOUT_MS = 3_000L
         private const val KEY_PING = "PING"
         private const val KEY_TESTE_LED_NO_POS = "TESTE_LED"
-        private const val REASON_NO_MATCHING_SUBSCRIBERS = 0x10
-        private const val REASON_NOT_AUTHORIZED = 0x87
-        private const val REASON_PACKET_TOO_LARGE = 0x95
 
         private val v1Subscriptions = listOf(
             MqttSubscription(MqttTopics.V1_ESP_STATUS_FILTER, qos = 1, noLocal = true),

@@ -122,7 +122,7 @@ class FakeMqttService(
 
         if (simulateAckTimeout) {
             // Simula o timeout de ACK de 5 segundos
-            delay(5000)
+            delay(EspManagementTimings.ACK_TIMEOUT_MS)
             return Result.failure(IllegalStateException("Hardware não respondeu (timeout ACK 5s)"))
         }
 
@@ -177,7 +177,7 @@ class FakeMqttService(
         }
 
         if (simulateAckTimeout) {
-            delay(5000)
+            delay(EspManagementTimings.ACK_TIMEOUT_MS)
             return Result.failure(IllegalStateException("Timeout de resposta ao TESTE_LED"))
         }
 
@@ -545,13 +545,13 @@ class FakeMqttService(
         val code = simulatedPubackReasonCodes[topic] ?: return Result.success(emptyList())
         _protocolEvents.add("PUBACK(0x${code.toString(16)})")
         return when (code) {
-            REASON_NO_MATCHING_SUBSCRIBERS -> Result.success(
+            MQTT_REASON_NO_MATCHING_SUBSCRIBERS -> Result.success(
                 listOf(MqttDiagnostic(code, "No matching subscribers (0x10)", topic))
             )
-            REASON_NOT_AUTHORIZED -> Result.failure(
+            MQTT_REASON_NOT_AUTHORIZED -> Result.failure(
                 IllegalStateException("Publicação recusada pelo broker: Not authorized (0x87) em $topic")
             )
-            REASON_PACKET_TOO_LARGE -> Result.failure(
+            MQTT_REASON_PACKET_TOO_LARGE -> Result.failure(
                 IllegalStateException("Publicação recusada pelo broker: Packet too large (0x95) em $topic")
             )
             else -> Result.failure(
@@ -580,10 +580,6 @@ class FakeMqttService(
         espRegistry.failAllPending(reason)
     }
 
-    private fun requireEspId(espId: String): Result<Unit> =
-        if (EspContract.ESP_ID_REGEX.matches(espId)) Result.success(Unit)
-        else Result.failure(IllegalArgumentException("esp_id inválido: $espId"))
-
     /** Ninguém respondeu: espera o timeout e devolve [MqttOutcome.Timeout] (nunca "configuração vazia"). */
     private suspend fun <T> noAnswer(
         timeoutMs: Long,
@@ -593,14 +589,8 @@ class FakeMqttService(
         return Result.success(MqttOutcome.Timeout(diagnostics))
     }
 
-    private fun ContractResult<String>.toResult(): Result<String> = when (this) {
-        is ContractResult.Valid -> Result.success(value)
-        is ContractResult.Invalid -> Result.failure(IllegalArgumentException("$code: $detail"))
-    }
-
     companion object {
-        const val REASON_NO_MATCHING_SUBSCRIBERS = 0x10
-        const val REASON_NOT_AUTHORIZED = 0x87
-        const val REASON_PACKET_TOO_LARGE = 0x95
+        /** Para o chamador simular a recusa do broker em [simulatedPubackReasonCodes]. */
+        const val REASON_NOT_AUTHORIZED = MQTT_REASON_NOT_AUTHORIZED
     }
 }
