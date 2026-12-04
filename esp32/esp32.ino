@@ -255,29 +255,26 @@ static_assert(validateChannelTableConst(), "Tabela de canais invalida (secao 3.2
 #endif
 
 static bool g_channelTableValid = false;
-static bool g_ledOn[MAX_CHANNELS] = {false};
 static bool g_testActive[MAX_CHANNELS] = {false};
 static uint32_t g_testUntilMs[MAX_CHANNELS] = {0};
 
-static bool validateChannelTableRuntime() {
-  return validateChannelTableConst();
+static void clearTestTimer(size_t idx) {
+  g_testActive[idx] = false;
+  g_testUntilMs[idx] = 0;
 }
 
 static void writeChannelHardware(size_t idx, bool on) {
   if (!g_channelTableValid || idx >= ACTIVE_CHANNEL_COUNT) {
     return;
   }
-  g_ledOn[idx] = on;
   const bool high = CHANNEL_TABLE[idx].activeHigh ? on : !on;
   digitalWrite(CHANNEL_TABLE[idx].gpio, high ? HIGH : LOW);
 }
 
 static void initChannelsOffFirst() {
-  g_channelTableValid = validateChannelTableRuntime();
+  g_channelTableValid = validateChannelTableConst();
   for (size_t i = 0; i < MAX_CHANNELS; ++i) {
-    g_ledOn[i] = false;
-    g_testActive[i] = false;
-    g_testUntilMs[i] = 0;
+    clearTestTimer(i);
   }
   if (!g_channelTableValid) {
     return;
@@ -291,8 +288,7 @@ static void initChannelsOffFirst() {
 
 static void turnOffAllLeds() {
   for (size_t i = 0; i < ACTIVE_CHANNEL_COUNT; ++i) {
-    g_testActive[i] = false;
-    g_testUntilMs[i] = 0;
+    clearTestTimer(i);
     writeChannelHardware(i, false);
   }
 }
@@ -711,8 +707,7 @@ static bool setChannelStateByLedId(const char* ledId, bool on, bool isTest, uint
         g_testActive[ch] = true;
         g_testUntilMs[ch] = testUntilMs;
       } else {
-        g_testActive[ch] = false;
-        g_testUntilMs[ch] = 0;
+        clearTestTimer(ch);
       }
       writeChannelHardware(ch, on);
       matched = true;
@@ -846,8 +841,7 @@ static void handleLegacyCommand(const MqttRxMessage& msg) {
 static void tickTestLedTimers(uint32_t nowMs) {
   for (size_t i = 0; i < ACTIVE_CHANNEL_COUNT; ++i) {
     if (g_testActive[i] && (int32_t)(nowMs - g_testUntilMs[i]) >= 0) {
-      g_testActive[i] = false;
-      g_testUntilMs[i] = 0;
+      clearTestTimer(i);
       writeChannelHardware(i, false);
     }
   }
@@ -1208,8 +1202,7 @@ static void handleConfigSet(const MqttRxMessage& msg) {
         }
       }
       if (!keptSame) {
-        g_testActive[ch] = false;
-        g_testUntilMs[ch] = 0;
+        clearTestTimer(ch);
         writeChannelHardware(ch, false);
       }
     }
