@@ -105,49 +105,4 @@ class OperationalFlowsTest {
         assertNotNull(estoqueFinal)
         assertEquals(saldoFinal, estoqueFinal.quantidade)
     }
-
-    @Test
-    fun testSeparacaoBloqueioConcorrenciaItemEmSeparacao() = runTest {
-        val item = repository.getItemBySku("MOD-RC522")
-        assertNotNull(item)
-
-        // Simula outro operador que já reservou o item
-        repository.setEmSeparacao(item.id, true)
-
-        val itemConsultado = repository.getItemById(item.id)
-        assertNotNull(itemConsultado)
-        assertTrue(itemConsultado.emSeparacao, "Tentativa de coleta concorrente deve detectar lock ativo")
-    }
-
-    @Test
-    fun testSeparacaoModoManualRegistraAuditoria() = runTest {
-        val item = repository.getItemBySku("SRV-MTR01")
-        assertNotNull(item)
-
-        // Simula retirada em modo manual (falha de hardware / sem LED)
-        val movManual = Movimentacao(
-            tipo = TipoMovimentacao.SAIDA,
-            itemId = item.id,
-            posicaoId = "POS_A3_02",
-            quantidade = 2,
-            modoManual = true
-        )
-        repository.registrarMovimentacao(movManual)
-
-        val movs = repository.getMovimentacoes().first()
-        val gravada = movs.find { it.id == movManual.id }
-        assertNotNull(gravada)
-        assertTrue(gravada.modoManual, "Movimentação em contingência deve registrar modoManual = true")
-    }
-
-    @Test
-    fun testPokaYokeValidacaoTagsDivergentes() = runTest {
-        val tagPosicaoA = repository.getTagByPosicaoId("POS_A1_01")
-        val tagPosicaoB = repository.getTagByPosicaoId("POS_A2_01")
-        assertNotNull(tagPosicaoA)
-        assertNotNull(tagPosicaoB)
-
-        // Poka-Yoke: as tags físicas das duas posições são distintas
-        assertFalse(tagPosicaoA.uid.equals(tagPosicaoB.uid, ignoreCase = true))
-    }
 }

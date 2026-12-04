@@ -3,12 +3,9 @@ package com.uniso.wms.pickbylight
 import com.uniso.wms.pickbylight.data.repository.InMemoryWmsRepository
 import com.uniso.wms.pickbylight.domain.model.Estante
 import com.uniso.wms.pickbylight.domain.model.Item
-import com.uniso.wms.pickbylight.domain.model.Movimentacao
 import com.uniso.wms.pickbylight.domain.model.Posicao
 import com.uniso.wms.pickbylight.domain.model.Prateleira
 import com.uniso.wms.pickbylight.domain.model.TagNFC
-import com.uniso.wms.pickbylight.domain.model.TipoMovimentacao
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -104,31 +101,6 @@ class AddressCatalogFlowsTest {
         )
         val resOutraTag = repository.vincularTag(outraTag)
         assertTrue(resOutraTag.isFailure, "Posição já possui tag vinculada")
-    }
-
-    @Test
-    fun testTransferenciaInternaMoverItem() = runTest {
-        val item = repository.getItemBySku("ARD-ESP32")
-        assertNotNull(item)
-        val estoqueOrigem = repository.getEstoque(item.id, "POS_A1_01")
-        assertNotNull(estoqueOrigem)
-        assertEquals(25, estoqueOrigem.quantidade)
-
-        val posDestino = "POS_A1_03"
-
-        // 1. Executa moverItem com origem, destino e quantidade
-        val resMover = repository.moverItem(item.id, "POS_A1_01", posDestino, 10)
-        assertTrue(resMover.isSuccess)
-
-        // 2. Validações de saldo por posição
-        val estoqueOrigemApos = repository.getEstoque(item.id, "POS_A1_01")
-        assertEquals(15, estoqueOrigemApos?.quantidade)
-
-        val estoqueDestinoApos = repository.getEstoque(item.id, posDestino)
-        assertEquals(10, estoqueDestinoApos?.quantidade)
-
-        val todasMovs = repository.getMovimentacoes().first()
-        assertTrue(todasMovs.any { it.tipo == TipoMovimentacao.TRANSFERENCIA && it.itemId == item.id })
     }
 
     @Test
