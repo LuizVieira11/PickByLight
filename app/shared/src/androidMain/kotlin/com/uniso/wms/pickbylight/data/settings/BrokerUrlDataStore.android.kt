@@ -46,9 +46,6 @@ actual object BrokerUrlDataStore {
     @Volatile
     private var memoryEspInventoryJson: String? = null
 
-    @Volatile
-    private var memoryTagsNfcJson: String? = null
-
     @OptIn(ExperimentalCoroutinesApi::class)
     private val sharedBrokerUrlFlow: Flow<String?> = dataStoreHolder
         .flatMapLatest { ds ->
@@ -194,12 +191,14 @@ actual object BrokerUrlDataStore {
 
     // Só Android (o Wasm não persiste tags). Chave ausente = nunca persistido; exceções sobem ao repositório.
     suspend fun saveTagsNfcJson(rawJson: String) {
-        dataStoreInstance?.edit { prefs -> prefs[KEY_TAGS_NFC] = rawJson }
-        memoryTagsNfcJson = rawJson
+        tagsStore().edit { prefs -> prefs[KEY_TAGS_NFC] = rawJson }
     }
 
-    suspend fun getSavedTagsNfcJson(): String? =
-        dataStoreInstance?.data?.map { it[KEY_TAGS_NFC] }?.first() ?: memoryTagsNfcJson
+    suspend fun getSavedTagsNfcJson(): String? = tagsStore().data.map { it[KEY_TAGS_NFC] }.first()
+
+    // Falhar aqui bloqueia a escrita no repositório; devolver null faria o seed sobrescrever o disco.
+    private fun tagsStore(): DataStore<Preferences> =
+        checkNotNull(dataStoreInstance) { "BrokerUrlDataStore.init não foi chamado" }
 
     private fun parseProtocolMode(raw: String?): MqttProtocolMode =
         MqttProtocolMode.entries.firstOrNull { it.name == raw } ?: MqttProtocolMode.AUTO

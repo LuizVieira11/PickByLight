@@ -126,4 +126,40 @@ class PahoMqttServiceInventoryPersistenceTest {
         assertEquals(1, saves.size, "A -> B -> A dentro do debounce deve cancelar B sem nova gravação")
         assertEquals(statusA.rssi, EspInventoryCodec.decode(saves.last()).associateBy { it.espId }[TEST_ESP]?.status?.rssi)
     }
+
+    @Test
+    fun pahoNeverOverwritesInventoryWhenLoadingFailed() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val v1 = esp(TEST_ESP, revision = 4L)
+        val persisted = EspInventoryCodec.encode(
+            listOf(EspDevice(otherEsp, EspPresence.ONLINE, esp(otherEsp).status(), esp(otherEsp).state()))
+        )
+        var falhar = true
+        val saves = mutableListOf<String>()
+        val transport = FakeMqttTransport(MqttProtocol.V5_0)
+        val service = PahoMqttServiceImpl(
+            scope = backgroundScope,
+            transportFactory = { _ -> transport },
+            clientIdProvider = { "wms_mobile_test" },
+            protocolModeProvider = { MqttProtocolMode.V5_0 },
+            ioDispatcher = dispatcher,
+            inventoryLoader = { if (falhar) error("disco indisponível") else persisted },
+            inventorySaver = { saves.add(it) },
+            inventorySaveDebounceMs = 500L
+        )
+
+        service.connect("tcp://10.0.0.10:1883")
+        transport.deliverMessage(MqttTopics.espStatus(TEST_ESP), EspContract.encodeStatusOnline(v1.status()))
+        runCurrent()
+        advanceTimeBy(600L)
+        assertTrue(saves.isEmpty(), "com a leitura falhando, nada pode ser gravado por cima")
+
+        // Leitura volta a funcionar: a próxima gravação preserva o que já estava no disco
+        falhar = false
+        transport.deliverMessage(MqttTopics.espConfigState(TEST_ESP), EspContract.encodeConfigState(v1.state()))
+        runCurrent()
+        advanceTimeBy(600L)
+        val ids = EspInventoryCodec.decode(saves.last()).map { it.espId }.toSet()
+        assertEquals(setOf(TEST_ESP, otherEsp), ids)
+    }
 }

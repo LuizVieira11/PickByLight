@@ -146,6 +146,8 @@ class PahoMqttServiceImpl(
                             }
                             inventorySaveMutex.withLock {
                                 withContext(NonCancellable) {
+                                    ensureInventoryLoaded()
+                                    if (!inventoryLoaded) return@withContext
                                     val latest = synchronized(registryLock) {
                                         EspInventoryCodec.encode(espRegistry.espDevices.value)
                                     }
@@ -182,12 +184,16 @@ class PahoMqttServiceImpl(
                 loader()
             } catch (e: Exception) {
                 println("[MQTT] Falha ao carregar inventário de ESPs: ${e.message}")
-                null
+                // Sem marcar como carregado: gravar agora apagaria o que está no disco.
+                return@withLock
             }
             val snapshots = EspInventoryCodec.decode(rawJson)
             synchronized(registryLock) {
+                // Se a carga atrasou, o que já está em memória ainda não foi para o disco.
+                val temNaoSalvos = espRegistry.espDevices.value.isNotEmpty()
                 espRegistry.seedFromPersisted(snapshots)
-                lastSavedInventoryJson = EspInventoryCodec.encode(espRegistry.espDevices.value)
+                lastSavedInventoryJson =
+                    if (temNaoSalvos) null else EspInventoryCodec.encode(espRegistry.espDevices.value)
             }
             inventoryLoaded = true
         }
@@ -884,7 +890,7 @@ class PahoMqttServiceImpl(
             EspInventoryCodec.encode(espRegistry.espDevices.value)
         }
         val saver = inventorySaver
-        if (saver != null) {
+        if (saver != null && inventoryLoaded) {
             inventorySaveMutex.withLock {
                 val latestEncoded = synchronized(registryLock) {
                     EspInventoryCodec.encode(espRegistry.espDevices.value)

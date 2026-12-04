@@ -179,12 +179,12 @@ class InMemoryWmsRepository(
         tagsNfcState.onStart { tagsMutex.withLock { loadTagsLocked() } }
 
     override suspend fun getTagByUid(uid: String): TagNFC? = tagsMutex.withLock {
-        loadTagsLocked()
+        if (!loadTagsLocked()) return@withLock null
         tagsNfcState.value.find { it.uid.equals(uid, ignoreCase = true) }
     }
 
     override suspend fun getTagByPosicaoId(posicaoId: String): TagNFC? = tagsMutex.withLock {
-        loadTagsLocked()
+        if (!loadTagsLocked()) return@withLock null
         tagsNfcState.value.find { it.posicaoId == posicaoId }
     }
 
@@ -374,8 +374,10 @@ class InMemoryWmsRepository(
 
     // --- Reset ---
     override suspend fun resetarDadosDemo(): Result<Unit> = tagsMutex.withLock {
-        popularSeed()
-        tagsLoaded = true // o reset vence uma carga pendente
-        commitTagsLocked(tagsNfcState.value)
+        // Grava antes de mexer na memória: se falhar, tela e disco continuam iguais.
+        commitTagsLocked(WmsSeeder.seedTagsNFC()).onSuccess {
+            popularSeed()
+            tagsLoaded = true // o reset vence uma carga pendente
+        }
     }
 }
