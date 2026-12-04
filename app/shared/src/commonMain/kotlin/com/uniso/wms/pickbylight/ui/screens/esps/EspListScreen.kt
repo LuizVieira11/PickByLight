@@ -335,11 +335,7 @@ private fun EspDeviceCard(
 ) {
     val dimensions = LocalWmsDimensions.current
     val firmware = device.status?.capabilities?.firmwareVersion ?: "—"
-    val protocol = when (device.status?.capabilities?.mqttProtocol) {
-        EspMqttProtocol.V5 -> "MQTT 5.0"
-        EspMqttProtocol.V3_1_1 -> "MQTT 3.1.1"
-        null -> "—"
-    }
+    val protocol = device.status?.capabilities?.mqttProtocol.toUiLabel()
     val revision = device.config?.configRevision ?: device.status?.configRevision
     val totalChannels = device.status?.capabilities?.channels?.size ?: 0
     val usedChannels = device.config?.mappings?.size ?: 0
@@ -403,4 +399,8 @@ private fun EspDeviceCard(
     }
 }
 
-
+internal fun EspMqttProtocol?.toUiLabel(): String = when (this) {
+    EspMqttProtocol.V5 -> "MQTT 5.0"
+    EspMqttProtocol.V3_1_1 -> "MQTT 3.1.1"
+    null -> "—"
+}

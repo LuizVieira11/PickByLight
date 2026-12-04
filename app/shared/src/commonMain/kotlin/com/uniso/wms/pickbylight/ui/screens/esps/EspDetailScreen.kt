@@ -148,11 +148,7 @@ private fun EspMetadataAndChannelsSection(
     val dimensions = LocalWmsDimensions.current
     val device = uiState.selectedDevice
     val firmware = device?.status?.capabilities?.firmwareVersion ?: "—"
-    val protocol = when (device?.status?.capabilities?.mqttProtocol) {
-        EspMqttProtocol.V5 -> "MQTT 5.0"
-        EspMqttProtocol.V3_1_1 -> "MQTT 3.1.1"
-        null -> "—"
-    }
+    val protocol = device?.status?.capabilities?.mqttProtocol.toUiLabel()
     val bootId = device?.config?.bootId ?: device?.status?.bootId ?: "—"
     val revision = uiState.loadedConfigRevision ?: device?.config?.configRevision ?: device?.status?.configRevision
 

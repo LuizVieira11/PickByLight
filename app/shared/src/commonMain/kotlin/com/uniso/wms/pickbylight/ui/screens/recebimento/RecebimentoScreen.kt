@@ -1,5 +1,7 @@
 package com.uniso.wms.pickbylight.ui.screens.recebimento
 
+import com.uniso.wms.pickbylight.ui.components.InlineError
+import com.uniso.wms.pickbylight.ui.components.UnknownTagDialog
 import com.uniso.wms.pickbylight.domain.model.formatarEndereco
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -544,7 +546,7 @@ fun RecebimentoScreen(
 
                             if (uiState.formErrorMessage != null) {
                                 Spacer(modifier = Modifier.height(8.dp))
-                                RecebimentoErrorRow(uiState.formErrorMessage ?: "")
+                                InlineError(uiState.formErrorMessage ?: "")
                             }
 
                             Spacer(modifier = Modifier.height(24.dp))
@@ -713,7 +715,7 @@ fun RecebimentoScreen(
 
                             if (uiState.formErrorMessage != null) {
                                 Spacer(modifier = Modifier.height(8.dp))
-                                RecebimentoErrorRow(uiState.formErrorMessage ?: "")
+                                InlineError(uiState.formErrorMessage ?: "")
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
@@ -1076,73 +1078,10 @@ fun RecebimentoScreen(
     // Modal de Exceção: Tag NFC Não Cadastrada (Seção 5.4 e Cenário 2)
     if (uiState.unmappedTagErrorUid != null) {
         val uid = uiState.unmappedTagErrorUid ?: ""
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissUnmappedTagError() },
-            title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_error),
-                        contentDescription = null, // Decorativo: o título ao lado informa o erro
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Text(
-                        text = "Tag NFC não cadastrada",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            text = {
-                Column {
-                    Text("A etiqueta NFC aproximada não possui vínculo ativo no armazém.")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(dimensions.buttonCornerRadius),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "UID $uid",
-                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Cadastre a posição ou vincule este UID em Endereços.")
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.dismissUnmappedTagError()
-                        onNavigateEnderecosComUid(uid)
-                    },
-                    modifier = Modifier.defaultMinSize(minHeight = dimensions.minTouchTarget),
-                    shape = RoundedCornerShape(dimensions.buttonCornerRadius),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Text("Cadastrar agora")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = { viewModel.dismissUnmappedTagError() },
-                    modifier = Modifier.defaultMinSize(minHeight = dimensions.minTouchTarget),
-                    shape = RoundedCornerShape(dimensions.buttonCornerRadius),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Text("Fechar", color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
+        UnknownTagDialog(
+            uid = uid,
+            onDismiss = { viewModel.dismissUnmappedTagError() },
+            onCadastrar = onNavigateEnderecosComUid
         )
     }
 
@@ -1311,7 +1250,7 @@ fun RecebimentoScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (novoItemError != null) {
-                        RecebimentoErrorRow(novoItemError ?: "")
+                        InlineError(novoItemError ?: "")
                     }
                 }
             },
@@ -1361,26 +1300,6 @@ fun RecebimentoScreen(
             tagsDisponiveis = tagsNFC,
             posicoes = posicoes,
             onDismiss = { showNfcSimulator = false }
-        )
-    }
-}
-
-@Composable
-private fun RecebimentoErrorRow(message: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(
-            painter = painterResource(Res.drawable.ic_error),
-            contentDescription = null, // Decorativo: o texto ao lado informa o erro
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(20.dp)
-        )
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error
         )
     }
 }

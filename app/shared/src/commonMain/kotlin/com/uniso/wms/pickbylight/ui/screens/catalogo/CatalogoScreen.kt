@@ -1,5 +1,7 @@
 package com.uniso.wms.pickbylight.ui.screens.catalogo
 
+import com.uniso.wms.pickbylight.ui.components.InlineError
+import com.uniso.wms.pickbylight.ui.components.UnknownTagDialog
 import com.uniso.wms.pickbylight.domain.model.formatarEndereco
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -335,75 +337,10 @@ fun CatalogoScreen(
             if (unmappedTagErrorUid != null) {
                 val uid = unmappedTagErrorUid ?: ""
 
-                AlertDialog(
-                    onDismissRequest = { unmappedTagErrorUid = null },
-                    title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_error),
-                                contentDescription = null, // Decorativo: o título ao lado informa o erro
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Text(
-                                text = "Tag NFC não cadastrada",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    },
-                    text = {
-                        Column {
-                            Text(
-                                text = "A tag aproximada possui o UID:",
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = uid,
-                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Esta tag ainda não foi vinculada a nenhuma posição do armazém.",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = InkMuted
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        Button(
-                            onClick = {
-                                val currentUid = unmappedTagErrorUid
-                                unmappedTagErrorUid = null
-                                if (currentUid != null && onNavigateEnderecosComUid != null) {
-                                    onNavigateEnderecosComUid(currentUid)
-                                }
-                            },
-                            modifier = Modifier.defaultMinSize(minHeight = dimensions.minTouchTarget),
-                            shape = RoundedCornerShape(dimensions.buttonCornerRadius),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            Text("Cadastrar agora")
-                        }
-                    },
-                    dismissButton = {
-                        OutlinedButton(
-                            onClick = { unmappedTagErrorUid = null },
-                            modifier = Modifier.defaultMinSize(minHeight = dimensions.minTouchTarget),
-                            shape = RoundedCornerShape(dimensions.buttonCornerRadius),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
-                            Text("Fechar", color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
+                UnknownTagDialog(
+                    uid = uid,
+                    onDismiss = { unmappedTagErrorUid = null },
+                    onCadastrar = { onNavigateEnderecosComUid?.invoke(it) }
                 )
             }
         }
@@ -543,7 +480,7 @@ fun CatalogoScreen(
                     }
 
                     if (erroModalItem != null) {
-                        CatalogoErrorRow(erroModalItem ?: "")
+                        InlineError(erroModalItem ?: "")
                     }
                 }
             },
@@ -848,7 +785,7 @@ fun CatalogoScreen(
                         )
 
                         if (erroTransferencia != null) {
-                            CatalogoErrorRow(erroTransferencia ?: "")
+                            InlineError(erroTransferencia ?: "")
                         }
                     }
                 }
@@ -1190,25 +1127,5 @@ private fun ItemCardComponent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun CatalogoErrorRow(message: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(
-            painter = painterResource(Res.drawable.ic_error),
-            contentDescription = null, // Decorativo: o texto ao lado informa o erro
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(20.dp)
-        )
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error
-        )
     }
 }
