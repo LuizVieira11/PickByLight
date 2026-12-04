@@ -871,6 +871,13 @@ class PahoMqttServiceImpl(
         if (currentTransport == null || !currentTransport.isConnected) {
             return@withContext Result.failure(IllegalStateException("Broker MQTT desconectado"))
         }
+        // Sem o inventário do disco não dá para gravar a remoção, e o ESP voltaria na próxima carga.
+        if (inventoryLoader != null) {
+            ensureInventoryLoaded()
+            if (!inventoryLoaded) {
+                return@withContext Result.failure(IllegalStateException("Não foi possível ler o inventário salvo. Tente de novo."))
+            }
+        }
         val dev = synchronized(registryLock) { espRegistry.getDevice(espId) }
             ?: return@withContext Result.failure(IllegalStateException("ESP desconhecido: $espId"))
         if (dev.presence == EspPresence.ONLINE) {
@@ -890,7 +897,7 @@ class PahoMqttServiceImpl(
             EspInventoryCodec.encode(espRegistry.espDevices.value)
         }
         val saver = inventorySaver
-        if (saver != null && inventoryLoaded) {
+        if (saver != null) {
             inventorySaveMutex.withLock {
                 val latestEncoded = synchronized(registryLock) {
                     EspInventoryCodec.encode(espRegistry.espDevices.value)

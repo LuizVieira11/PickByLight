@@ -132,4 +132,29 @@ class TagsNfcPersistenceTest {
         assertTrue(res.exceptionOrNull()?.message?.startsWith("Não foi possível ler") == true)
         assertEquals(0, salvamentos)
     }
+
+    // ESPECIFICACAO 3.2 Vinculação NFC: falha de leitura não responde com o vínculo do seed
+    @Test
+    fun falhaAoCarregarNaoDevolveTagDoSeed() = runTest {
+        val repository = InMemoryWmsRepository(tagsLoader = { throw RuntimeException("leitura") })
+
+        assertNull(repository.getTagByUid(uidSeed09))
+        assertNull(repository.getTagByPosicaoId("POS_A3_03"))
+    }
+
+    // ESPECIFICACAO 3.2 Vinculação NFC: reset que não grava não muda a memória
+    @Test
+    fun resetQueNaoGravaNaoAlteraMemoria() = runTest {
+        var falhar = false
+        val repository = InMemoryWmsRepository(
+            tagsLoader = { salvo },
+            tagsSaver = { if (falhar) throw RuntimeException("disco cheio") else salvo = it }
+        )
+        assertTrue(repository.desvincularTag(uidSeed09).isSuccess)
+        falhar = true
+
+        assertTrue(repository.resetarDadosDemo().isFailure)
+        assertNull(repository.getTagByUid(uidSeed09))
+        assertEquals(8, repository.getTagsNFC().first().size)
+    }
 }

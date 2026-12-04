@@ -279,7 +279,7 @@ class EnderecosViewModel(
             val pratExistente = posExistente?.let { repository.getPrateleiraById(it.prateleiraId) }
             val estExistente = pratExistente?.let { repository.getEstanteById(it.estanteId) }
 
-            val enderecoExistente = formatarEndereco(estExistente, pratExistente, posExistente?.codigo ?: tagExistente.posicaoId)
+            val enderecoExistente = formatarEndereco(estExistente, pratExistente, posExistente?.codigo ?: tagExistente.posicaoId, porNome = true)
             feedbackController.triggerFeedback(FeedbackScenario.ERROR_CRITICAL_LONG_VIBRATE)
             return Result.failure(IllegalStateException("Tag já cadastrada em $enderecoExistente"))
         }

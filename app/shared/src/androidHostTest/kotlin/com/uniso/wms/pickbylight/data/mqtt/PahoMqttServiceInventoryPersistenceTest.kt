@@ -162,4 +162,32 @@ class PahoMqttServiceInventoryPersistenceTest {
         val ids = EspInventoryCodec.decode(saves.last()).map { it.espId }.toSet()
         assertEquals(setOf(TEST_ESP, otherEsp), ids)
     }
+
+    @Test
+    fun pahoRefusesToForgetWhileInventoryCannotBeLoaded() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val v1 = esp(TEST_ESP, revision = 4L)
+        val transport = FakeMqttTransport(MqttProtocol.V5_0)
+        val service = PahoMqttServiceImpl(
+            scope = backgroundScope,
+            transportFactory = { _ -> transport },
+            clientIdProvider = { "wms_mobile_test" },
+            protocolModeProvider = { MqttProtocolMode.V5_0 },
+            ioDispatcher = dispatcher,
+            inventoryLoader = { error("disco indisponível") },
+            inventorySaver = {},
+            inventorySaveDebounceMs = 500L
+        )
+        service.connect("tcp://10.0.0.10:1883")
+        transport.deliverMessage(MqttTopics.espStatus(TEST_ESP), EspContract.encodeStatusOffline(v1.offlineStatus(OfflineReason.LWT)))
+        runCurrent()
+        transport.publishes.clear()
+
+        val res = service.esquecerEsp(TEST_ESP)
+
+        // Senão o ESP voltaria do disco quando a leitura funcionasse
+        assertTrue(res.isFailure)
+        assertTrue(transport.publishes.isEmpty())
+        assertEquals(listOf(TEST_ESP), service.espDevices.value.map { it.espId })
+    }
 }

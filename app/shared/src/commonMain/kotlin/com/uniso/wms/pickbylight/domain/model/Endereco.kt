@@ -1,8 +1,10 @@
 package com.uniso.wms.pickbylight.domain.model
 
-/** Endereço físico como o operador o lê: "Estante · Prateleira · Posição". */
-fun formatarEndereco(estante: Estante?, prateleira: Prateleira?, posicaoCodigo: String): String {
-    val estanteStr = estante?.nome?.takeIf { it.isNotBlank() } ?: estante?.codigo ?: "Estante"
+/** "Estante · Prateleira · Posição": listas e histórico mostram o código da estante (a busca casa por ele); `porNome` mostra o nome. */
+fun formatarEndereco(estante: Estante?, prateleira: Prateleira?, posicaoCodigo: String, porNome: Boolean = false): String {
+    val preferido = if (porNome) estante?.nome else estante?.codigo
+    val estanteStr = preferido?.takeIf { it.isNotBlank() }
+        ?: (if (porNome) estante?.codigo else estante?.nome) ?: "Estante"
     val prateleiraStr = prateleira?.codigo?.takeIf { it.isNotBlank() } ?: "Prat"
     return "$estanteStr · $prateleiraStr · $posicaoCodigo"
 }

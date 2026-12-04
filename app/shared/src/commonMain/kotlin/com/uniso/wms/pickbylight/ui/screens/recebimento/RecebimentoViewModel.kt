@@ -113,7 +113,7 @@ class RecebimentoViewModel(
 
     private fun buildEnderecoFormatado(est: Estante?, prat: Prateleira?, pos: Posicao?): String {
         if (pos == null) return "Endereço não identificado"
-        return formatarEndereco(est, prat, pos.codigo)
+        return formatarEndereco(est, prat, pos.codigo, porNome = true)
     }
 
     /**
